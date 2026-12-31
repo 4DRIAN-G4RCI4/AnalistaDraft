@@ -4692,3 +4692,9 @@ body {
   height: 16px;
   background: var(--text);
 }
+
+/* análisis con IA */
+.ia { margin-top: 0.75rem; display: grid; gap: 0.5rem; }
+.ia-boton { justify-self: start; }
+.ia-respuesta { border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem; background: var(--surface-raised); }
+.ia-texto { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 0.5rem; line-height: 1.5; }

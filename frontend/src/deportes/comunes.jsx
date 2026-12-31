@@ -48,6 +48,18 @@ export function useRecurso(url, { cada = 0, guardarlo = false } = {}) {
   return { ...(estado.url === url ? estado : { data: null, error: null }), refrescar };
 }
 
+// Lo que se le manda a la IA de un partido, pelea o carrera
+export function paraIA(p, deporte) {
+  const r = p.resumen ?? {};
+  const titulo = p.titulo ?? p.nombre ?? "Evento";
+  return {
+    titulo,
+    deporte,
+    selecciones: (r.destacadas?.lista ?? []).slice(0, 6).map((x) => ({ partido: titulo, mercado: x.nombre ?? x.mercado, prob: x.prob, cuota: x.cuota ?? null })),
+    datos: [p.fecha ? `Fecha: ${String(p.fecha).slice(0, 10)}` : "", ...(r.fuertes ?? []), ...(r.alertas ?? [])].filter(Boolean),
+  };
+}
+
 export function Cargando({ texto = "Analizando…", detalle = "La primera vez se descargan las estadísticas; puede tardar hasta un minuto." }) {
   return (
     <div className="panel state" role="status" aria-busy="true">
