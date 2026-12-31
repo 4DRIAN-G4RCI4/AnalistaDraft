@@ -73,7 +73,8 @@ const SIMPLES = ["prob", "puerta1", "tiros2"];
 
 function Jugadores({ p, boleto, simple }) {
   const columnas = simple ? COLUMNAS.filter(([k]) => SIMPLES.includes(k)) : COLUMNAS;
-  return [
+  const conMomio = ["local", "visita"].some((l) => p.goleadores?.[l]?.some((j) => j.conMomio));
+  const equipos = [
     ["local", p.local],
     ["visita", p.visita],
   ].map(([lado, e]) => {
@@ -126,6 +127,16 @@ function Jugadores({ p, boleto, simple }) {
       </div>
     );
   });
+  return (
+    <>
+      {equipos}
+      <p className="muted nota-chica">
+        {conMomio
+          ? "Anota y tiros: momio de DraftKings corregido con lo que de verdad pasó (las casas cobran mucho más de lo que ocurre, sobre todo en tiros)."
+          : "Sin momios por jugador todavía: se calcula con sus tiros y goles recientes."}
+      </p>
+    </>
+  );
 }
 
 function Forma({ p }) {

@@ -55,7 +55,23 @@ Los modelos se comparan contra resultados reales (`backend/calibracion/`, se cor
 
 En todos los deportes con momios, la estadística sola predijo peor que las casas; en las líneas por jugador no sumaba nada, así que ahí se muestra pero no mueve la probabilidad.
 
-\* En UFC, el momio solo da 0.599 sobre las 1,800 peleas y el ajuste por edad lo baja en la mitad de prueba de 0.594 a 0.593; la estadística de golpeo no se puede validar (ESPN solo da la actual). Las líneas "X o más" y "anota" tienen su propia corrección. Sin calibrar: boxeo, líneas de equipo por mitad o cuarto y goleadores de fútbol.
+\* En UFC, el momio solo da 0.599 sobre las 1,800 peleas y el ajuste por edad lo baja en la mitad de prueba de 0.594 a 0.593; la estadística de golpeo no se puede validar (ESPN solo da la actual). Las líneas "X o más" y "anota" tienen su propia corrección. 
+
+### Qué factores se probaron
+
+| Factor | Dónde se probó | Resultado |
+|---|---|---|
+| Momios por jugador corregidos (anota, tiros) | ~18,000 momios de fútbol | **Entra.** Tiros: el momio insinúa 50% y pasa 27% |
+| Quitar la comisión por "potencia" | 17,300 partidos de fútbol | **Entra** en fútbol; en dos resultados no cambia nada |
+| Racha en la superficie, actividad, historial directo, parón | 25,589 partidos ATP | **Entra** en ATP (0.6329 → 0.6278) |
+| Actividad reciente | 13,553 partidos WTA | **Entra** en WTA; lo demás de ATP no sirve ahí |
+| Sesgo de líneas de equipo (NBA y MLB) | líneas reales de ESPN | **Entra** |
+| Historial entre equipos, racha, Elo, tiros, descanso | 61,875 partidos de fútbol (football-data, 20 ligas) | No entra: la casa ya lo cobra |
+| Historial, racha, descanso | NBA, NHL, MLB, NFL contra la línea de cierre | No entra |
+| Lesiones | NFL, reportes de nflverse | No entra |
+| Racha, inactividad, experiencia, revancha | 1,800 peleas de UFC | No entra (la edad sí) |
+
+Sin calibrar: boxeo (no hay datos), el partido en vivo y Fórmula 1 contra momios.
 
 ## Caché
 

@@ -1,6 +1,6 @@
 // Líneas de equipo que publica la casa (por mitad y por cuarto, puntos por equipo): con su momio real
 // y la probabilidad del modelo para ese tramo.
-import { phi, probCasa, PESO_CASAS, acotar } from './mate.js';
+import { phi, probCasa, PESO_CASAS, acotar, corregirSesgo } from './mate.js';
 
 const TRAMOS = [
   ['1st Half', '1ª mitad', cfg => cfg.f1],
@@ -16,8 +16,8 @@ export function mercadosDeCasa(cfg, partido, items = []) {
   const equipos = { [partido.local.id]: [partido.local.corto, margen, (total + margen) / 2], [partido.visita.id]: [partido.visita.corto, -margen, (total - margen) / 2] };
   const out = [];
   // las dos caras de una línea: se mezcla el modelo con la probabilidad de la casa sin margen
-  const par = (grupo, [n1, p1, c1], [n2, , c2]) => {
-    const casa = probCasa(c1, c2) ?? p1;
+  const par = (grupo, [n1, p1, c1], [n2, , c2], ajuste) => {
+    const casa = corregirSesgo(probCasa(c1, c2), ajuste) ?? p1;
     const p = acotar(PESO_CASAS * casa + (1 - PESO_CASAS) * p1, 0.005, 0.995);
     out.push({ grupo, mercado: n1, prob: p, cuota: c1 }, { grupo, mercado: n2, prob: 1 - p, cuota: c2 });
   };
@@ -29,7 +29,7 @@ export function mercadosDeCasa(cfg, partido, items = []) {
     const tot = de(`${en} Total`);
     if (tot.length >= 2 && tot[0].linea != null) {
       const l = tot[0].linea, p = 1 - phi((l - total * f) / sdT);
-      par(grupo, [`Más de ${l} puntos en ${es}`, p, tot[0].cuota], [`Menos de ${l} puntos en ${es}`, 1 - p, tot[1].cuota]);
+      par(grupo, [`Más de ${l} puntos en ${es}`, p, tot[0].cuota], [`Menos de ${l} puntos en ${es}`, 1 - p, tot[1].cuota], cfg.sesgo?.total);
     }
     for (const tipo of [`${en} Moneyline`, `${en} Spread`]) {
       const [a, b] = de(tipo);
@@ -48,7 +48,7 @@ export function mercadosDeCasa(cfg, partido, items = []) {
     const [mas, menos] = items.filter(x => x.tipo === 'Team Total Points' && x.equipo === id);
     if (!mas || !menos || mas.linea == null) continue;
     const p = 1 - phi((mas.linea - pts) / cfg.sdEquipo);
-    par('Puntos por equipo (línea de la casa)', [`${nombre} más de ${mas.linea} puntos (equipo)`, p, mas.cuota], [`${nombre} menos de ${mas.linea} puntos (equipo)`, 1 - p, menos.cuota]);
+    par('Puntos por equipo (línea de la casa)', [`${nombre} más de ${mas.linea} puntos (equipo)`, p, mas.cuota], [`${nombre} menos de ${mas.linea} puntos (equipo)`, 1 - p, menos.cuota], cfg.sesgo?.equipo);
   }
   return out;
 }

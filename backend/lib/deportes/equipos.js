@@ -14,6 +14,8 @@ export const DEPORTES = {
     nombre: 'NBA', ruta: 'basketball/nba', media: 115, localia: 2.5, prior: 8, dias: 3,
     sdMargen: 13.5, sdTotal: 18, sdEquipo: 11.5, f1: 0.502, q1: 0.252, peso: 0.95, /* calibracion/espn.js */ minutos: 48, porCuarto: 12,
     altSpread: [-6, -3, 0, 3, 6], altTotal: [-10, -5, 0, 5, 10], bandas: [[1, 5], [6, 10], [11, 15], [16, 99]],
+    /* sesgo medido de las líneas de equipo [a, b] (calibracion/lineas-equipo.js): el "más" por periodos sale 46% y no 50%; por equipo el momio casi no distingue */
+    sesgo: { total: [-0.12, 0.7], equipo: [0, 0.2] },
   },
   nfl: {
     nombre: 'Fútbol Americano (NFL)', ruta: 'football/nfl', media: 22.5, localia: 1.8, prior: 4, dias: 8,
@@ -34,6 +36,7 @@ export const DEPORTES = {
     tramo: 'en las primeras 5 entradas', tramoNombre: 'Primeras 5 entradas', tramoObjeto: 'las primeras 5 entradas',
     totalCasa: 'Total Runs', totalEquipoCasa: 'Team Total Runs',
     tramosCasa: [['1st 5 Innings', 'primeras 5 entradas', 0.56]],
+    sesgo: { equipo: [0, 0.2] }, /* calibracion/lineas-equipo.js */
   },
 };
 
