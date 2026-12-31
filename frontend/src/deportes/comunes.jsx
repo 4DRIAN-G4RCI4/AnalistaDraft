@@ -62,11 +62,14 @@ export function paraIA(p, deporte) {
 
 export function Cargando({ texto = "Analizando…", detalle = "La primera vez se descargan las estadísticas; puede tardar hasta un minuto." }) {
   return (
-    <div className="panel state" role="status" aria-busy="true">
-      <div className="server-wake-spinner" />
-      <span className="state-title">{texto}</span>
-      <span className="state-desc">{detalle}</span>
-    </div>
+    <>
+      <div className="panel state" role="status" aria-busy="true">
+        <div className="server-wake-spinner" />
+        <span className="state-title">{texto}</span>
+        <span className="state-desc">{detalle}</span>
+      </div>
+      <div className="esqueletos" aria-hidden="true"><i /><i /><i /></div>
+    </>
   );
 }
 

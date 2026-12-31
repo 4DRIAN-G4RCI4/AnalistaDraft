@@ -1,0 +1,315 @@
+/* Capa Material Design 3: roles de color, forma, elevación y movimiento. Va después de index.css y
+   deportes.css, así que manda sobre ellos. Cada deporte cambia solo --seed y de ahí sale todo. */
+
+:root {
+  --seed: #0f8a5f;
+  --primary: color-mix(in srgb, var(--seed) 82%, #000);
+  --on-primary: #fff;
+  --accent: var(--primary);
+  --accent-dim: color-mix(in srgb, var(--primary) 14%, transparent);
+  --primary-container: color-mix(in srgb, var(--seed) 17%, #fff);
+  --bg: color-mix(in srgb, var(--seed) 4%, #f8f9fb);
+  --surface: #fff;
+  --surface-raised: color-mix(in srgb, var(--seed) 8%, #f0f2f4);
+  --border: color-mix(in srgb, var(--seed) 18%, #c9ced6);
+  --border-soft: color-mix(in srgb, var(--seed) 10%, #e4e7ec);
+  --text: #171a1f;
+  --text-dim: #41474f;
+  --text-faint: #565d67;
+
+  --elev-1: 0 1px 2px rgb(0 0 0 / 0.1), 0 1px 3px 1px rgb(0 0 0 / 0.05);
+  --elev-2: 0 1px 2px rgb(0 0 0 / 0.12), 0 4px 8px 3px rgb(0 0 0 / 0.07);
+  --elev-3: 0 2px 4px rgb(0 0 0 / 0.14), 0 10px 20px 6px rgb(0 0 0 / 0.09);
+
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+  --ease-brand: cubic-bezier(0.2, 0, 0, 1);
+  --emphasized: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --barra-alto: 0px;
+
+  --font-ui: "Roboto Flex", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Roboto Flex", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Roboto Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+:root.dark {
+  --primary: color-mix(in srgb, var(--seed) 48%, #fff);
+  --on-primary: color-mix(in srgb, var(--seed) 25%, #05070a);
+  --accent: var(--primary);
+  --accent-dim: color-mix(in srgb, var(--primary) 18%, transparent);
+  --primary-container: color-mix(in srgb, var(--seed) 34%, #15181b);
+  --bg: color-mix(in srgb, var(--seed) 4%, #0e1012);
+  --surface: color-mix(in srgb, var(--seed) 6%, #181b1e);
+  --surface-raised: color-mix(in srgb, var(--seed) 9%, #23272b);
+  --border: color-mix(in srgb, var(--seed) 16%, #474d55);
+  --border-soft: color-mix(in srgb, var(--seed) 10%, #2b3036);
+  --text: #e7e9ed;
+  --text-dim: #c0c6cf;
+  --text-faint: #a2a9b4;
+}
+
+:root[data-deporte="nba"] { --seed: #e8590c; }
+:root[data-deporte="nfl"] { --seed: #9c5b2e; }
+:root[data-deporte="tenis"] { --seed: #5f8500; }
+:root[data-deporte="mlb"] { --seed: #2563d9; }
+:root[data-deporte="nhl"] { --seed: #008099; }
+:root[data-deporte="f1"] { --seed: #e00b0b; }
+:root[data-deporte="ufc"] { --seed: #c4233c; }
+:root[data-deporte="boxeo"] { --seed: #a86a00; }
+
+body {
+  font-variant-numeric: tabular-nums;
+  text-rendering: optimizeLegibility;
+  padding-bottom: var(--barra-alto);
+}
+h1, h2, h3 { letter-spacing: -0.015em; }
+* { -webkit-tap-highlight-color: transparent; }
+
+/* ---------- barra superior ---------- */
+.navbar { padding-block: var(--sp-4); margin-bottom: var(--sp-4); }
+.navbar.navbar-scrolled {
+  padding-block: var(--sp-2);
+  background: color-mix(in srgb, var(--surface-raised) 88%, transparent);
+  box-shadow: var(--elev-1);
+  border-bottom-color: transparent;
+}
+.navbar-title { font-size: 1.45rem; font-weight: 800; }
+.brand-mark {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: none;
+}
+.navbar-links { gap: var(--sp-1); font-size: 0.95rem; font-weight: 650; }
+.navbar-links a, .nav-boleto {
+  padding: 9px 16px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease-brand), color 0.2s var(--ease-brand);
+}
+.navbar-links a:hover { background: var(--accent-dim); color: var(--text); }
+.nav-boleto { background: var(--primary); color: var(--on-primary); }
+.theme-toggle, .nav-hamburguesa { border: 0; background: var(--surface-raised); }
+
+.menu-panel { border-left: 0; border-radius: var(--radius-xl) 0 0 var(--radius-xl); box-shadow: var(--elev-3); }
+.menu-item { border-radius: var(--radius-full); min-height: 56px; padding-inline: var(--sp-4); }
+
+/* ---------- barra de navegación inferior (celular y tableta) ---------- */
+.barra-nav { display: none; }
+@media (max-width: 899px) {
+  :root { --barra-alto: calc(76px + env(safe-area-inset-bottom)); }
+  .barra-nav {
+    position: fixed;
+    z-index: 45;
+    inset: auto 0 0 0;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    height: var(--barra-alto);
+    padding: 10px 4px env(safe-area-inset-bottom);
+    background: var(--surface-raised);
+    box-shadow: var(--elev-2);
+  }
+  .barra-nav button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    border: 0;
+    background: none;
+    color: var(--text-dim);
+    font: inherit;
+    font-size: 0.74rem;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .barra-icono {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 32px;
+    border-radius: var(--radius-full);
+    transition: background-color 0.3s var(--emphasized), width 0.3s var(--emphasized);
+  }
+  .barra-nav button[aria-current="page"] { color: var(--text); }
+  .barra-nav button[aria-current="page"] .barra-icono { width: 64px; background: var(--primary-container); }
+  .barra-icono i {
+    position: absolute;
+    top: 0;
+    right: 8px;
+    min-width: 17px;
+    padding: 0 5px;
+    border-radius: var(--radius-full);
+    background: var(--down);
+    color: #fff;
+    font-size: 0.66rem;
+    font-style: normal;
+    line-height: 17px;
+  }
+  .boleto-fab { display: none; }
+}
+
+/* ---------- selector de deporte: chips ---------- */
+.selector-deporte {
+  gap: var(--sp-2);
+  margin-block: 0 var(--sp-4);
+  padding: 2px 0 6px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  scrollbar-width: none;
+}
+.selector-deporte::-webkit-scrollbar { display: none; }
+.selector-deporte button {
+  min-height: 46px;
+  padding-inline: var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface);
+  font-weight: 650;
+  transition: border-radius 0.3s var(--emphasized), background-color 0.2s var(--ease-brand);
+}
+.selector-deporte button:hover { background: var(--surface-raised); }
+.selector-deporte button.activo {
+  border-color: transparent;
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+@media (max-width: 640px) {
+  .selector-deporte button { min-width: 74px; min-height: 62px; padding-inline: var(--sp-2); border-radius: var(--radius-lg); }
+}
+
+/* ---------- portada de cada sección ---------- */
+.home-head {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  margin-bottom: var(--sp-5);
+  padding: var(--sp-8) var(--sp-6);
+  border-radius: var(--radius-xl);
+  background: linear-gradient(120deg, var(--primary-container), color-mix(in srgb, var(--seed) 6%, var(--surface)));
+  text-align: left;
+}
+/* cancha estilizada: solo CSS, sin imágenes que descargar */
+.home-head::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  right: -90px;
+  width: 340px;
+  aspect-ratio: 1;
+  translate: 0 -50%;
+  border-radius: 50%;
+  background:
+    linear-gradient(90deg, transparent calc(50% - 1px), var(--primary) 0 calc(50% + 1px), transparent 0),
+    repeating-radial-gradient(circle, transparent 0 46px, var(--primary) 47px 49px);
+  opacity: 0.16;
+}
+.home-head h1 { max-width: 18em; font-size: clamp(1.7rem, 4.5vw, 2.8rem); font-weight: 800; line-height: 1.08; }
+.home-head p { max-width: 36em; margin: var(--sp-3) 0 0; color: var(--text-dim); }
+.text-gradient { background: none; color: var(--primary); -webkit-text-fill-color: currentColor; }
+
+/* ---------- tarjetas ---------- */
+.panel {
+  border: 0;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elev-1);
+}
+:root.dark .panel { border: 1px solid var(--border-soft); box-shadow: none; }
+.panel h2 { font-size: 1.02rem; font-weight: 750; }
+.match {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 420px;
+  transition: box-shadow 0.25s var(--ease-brand), transform 0.25s var(--emphasized);
+}
+@media (hover: hover) {
+  .match:hover { box-shadow: var(--elev-3); transform: translateY(-3px); }
+}
+.match-date { font-family: var(--font-ui); font-size: 0.78rem; }
+.match-liga, .match-finalizado-chip { border-radius: var(--radius-sm); }
+.tarjeta-pick { padding: var(--sp-3) var(--sp-4); border-radius: var(--radius-md); background: var(--primary-container); }
+.prob-chip { border-radius: var(--radius-sm); font-weight: 700; }
+.duelo-barra { height: 10px; gap: 4px; }
+.duelo-barra i { border-radius: var(--radius-full); transition: flex-grow 0.6s var(--emphasized); }
+.ganador-barra { height: 10px; border-radius: var(--radius-full); }
+.fila-mercado, .mejores li { padding-block: var(--sp-3); }
+.juego-hero, .partido-hero { border-radius: var(--radius-xl); }
+.tablero-head { border: 0; padding: var(--sp-2) 0; background: none; }
+.section-title { font-weight: 800; }
+
+/* ---------- botones y chips ---------- */
+.btn {
+  min-height: 44px;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  transition: box-shadow 0.2s var(--ease-brand), filter 0.2s var(--ease-brand), border-radius 0.25s var(--emphasized);
+}
+.btn:hover:not(:disabled) { box-shadow: var(--elev-1); filter: brightness(1.06); }
+.btn:active:not(:disabled) { border-radius: var(--radius-md); }
+.btn-secondary, .ia-boton { background: var(--primary-container); color: var(--text); border: 0; }
+.ia-boton { gap: var(--sp-2); }
+.ia-boton::before { content: "✦"; color: var(--primary); }
+.ver-mas { width: 100%; background: var(--primary-container); color: var(--text); }
+.add-btn { width: 36px; height: 36px; border-radius: var(--radius-full); transition: border-radius 0.25s var(--emphasized), background-color 0.2s; }
+.add-btn.on { border-radius: var(--radius-sm); background: var(--primary); color: var(--on-primary); }
+.coin-filter-chip { border-radius: var(--radius-sm); min-height: 40px; padding-inline: var(--sp-4); }
+.coin-filter-chip.active, .tablero-head .timeframe-btn.active, .timeframe-btn.active {
+  background: var(--primary);
+  border-color: transparent;
+  color: var(--on-primary);
+}
+.news-filter-bar { scrollbar-width: none; margin-bottom: var(--sp-3); }
+.news-filter-bar::-webkit-scrollbar { display: none; }
+.timeframe-btn { border-radius: var(--radius-full); }
+.props-filtros input, .momio-casa input, .boleto-drawer input:not([type="range"]) { border-radius: var(--radius-sm); }
+
+.ia-respuesta { border: 0; border-radius: var(--radius-lg); background: var(--surface-raised); }
+
+/* ---------- boleto: hoja de Material ---------- */
+.boleto-drawer { border-radius: var(--radius-xl) 0 0 var(--radius-xl); box-shadow: var(--elev-3); }
+@media (max-width: 640px) {
+  .boleto-drawer { border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
+}
+.boleto-fab { border-radius: var(--radius-md); background: var(--primary); color: var(--on-primary); box-shadow: var(--elev-3); }
+
+/* ---------- carga: esqueletos ---------- */
+.esqueletos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: var(--sp-4); width: 100%; margin-top: var(--sp-4); }
+.esqueletos i {
+  height: 190px;
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--surface) 80%, transparent) 50%, transparent 70%) 0 0 / 300% 100%,
+    var(--surface-raised);
+  animation: brillo 1.4s linear infinite;
+}
+@keyframes brillo { from { background-position: 100% 0, 0 0; } to { background-position: -50% 0, 0 0; } }
+
+/* ---------- onda al tocar ---------- */
+.onda { position: fixed; z-index: 100; overflow: hidden; pointer-events: none; }
+.onda i { position: absolute; border-radius: 50%; background: currentColor; }
+
+/* ---------- entrada de contenido ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .home-head, .juego > *, .partido-page > * { animation: entra 0.4s var(--emphasized) backwards; }
+  .juego > :nth-child(2), .partido-page > :nth-child(2) { animation-delay: 0.05s; }
+  .juego > :nth-child(3), .partido-page > :nth-child(3) { animation-delay: 0.1s; }
+}
+@keyframes entra { from { opacity: 0; translate: 0 12px; } }
+@media (prefers-reduced-motion: reduce) {
+  .esqueletos i { animation: none; }
+}

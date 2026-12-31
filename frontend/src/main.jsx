@@ -2,9 +2,12 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import Raiz from './Raiz.jsx'
+import activarOnda from './onda.js'
 import ThemeProvider from './theme.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import ServerWakeGate from './components/ServerWakeGate.jsx'
+
+activarOnda()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
