@@ -1,5 +1,5 @@
 // Botón "Analizar con IA": manda los datos de la pantalla al servidor y muestra la lectura del modelo.
-// Si el servidor no tiene IA activada, copia el mismo texto para pegarlo en cualquier IA.
+// Son modelos abiertos sin clave; si al servidor no le responden, el navegador los consulta directo.
 import { useEffect, useRef, useState } from "react";
 import { pct } from "../format";
 
@@ -15,11 +15,24 @@ export function textoParaCopiar({ titulo, deporte, selecciones = [], datos = [] 
   ].join("\n");
 }
 
-async function json(url, opciones) {
-  const r = await fetch(url, opciones);
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok && r.status !== 202) throw new Error(j.error || "No se pudo consultar la IA. Intenta de nuevo.");
-  return j;
+const FALLO = "No se pudo consultar la IA. Intenta de nuevo.";
+
+async function directo({ sistema, texto, modelos }) {
+  for (const [modelo, url, id] of modelos) {
+    try {
+      const r = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ model: id, messages: [{ role: "system", content: sistema }, { role: "user", content: texto }], max_tokens: 1500, temperature: 0.3 }),
+        signal: AbortSignal.timeout(20000),
+      });
+      const t = r.ok && (await r.json()).choices?.[0]?.message?.content;
+      if (t) return { respuesta: t.replace(/<think>[\s\S]*?<\/think>/g, "").replace(/\*\*|^#+\s*/gm, "").trim(), modelo };
+    } catch {
+      // probar el siguiente
+    }
+  }
+  return null;
 }
 
 export default function AnalisisIA({ titulo, deporte, selecciones = [], datos = [], etiqueta = "Analizar con IA" }) {
@@ -54,12 +67,18 @@ export default function AnalisisIA({ titulo, deporte, selecciones = [], datos = 
         body: JSON.stringify({ titulo, deporte, selecciones, datos }),
       });
       const j = await inicio.json().catch(() => ({}));
-      if (inicio.status === 503) return sigue() && setEstado({ paso: "sinIA" });
-      if (!inicio.ok) throw new Error(j.error || "No se pudo consultar la IA. Intenta de nuevo.");
-      for (let i = 0; i < 30 && sigue(); i++) {
-        await espera(2000);
-        const r = await json(`/api/ia?id=${encodeURIComponent(j.id)}`);
-        if (!r.pendiente) return sigue() && setEstado({ paso: "respuesta", ...r, quedan: j.quedan });
+      if (!inicio.ok) throw new Error(j.error || FALLO);
+      for (let i = 0; i < 40 && sigue(); i++) {
+        await espera(1500);
+        const res = await fetch(`/api/ia?id=${encodeURIComponent(j.id)}`);
+        let r = await res.json().catch(() => ({}));
+        if (r.pendiente) continue;
+        if (!res.ok) {
+          const local = r.directo && (await directo(r.directo));
+          if (!local) throw new Error(r.error || FALLO);
+          r = local;
+        }
+        return sigue() && setEstado({ paso: "respuesta", ...r, quedan: j.quedan });
       }
       if (sigue()) setEstado({ paso: "error", mensaje: "La IA está tardando demasiado. Intenta de nuevo." });
     } catch (e) {
@@ -73,12 +92,6 @@ export default function AnalisisIA({ titulo, deporte, selecciones = [], datos = 
         <button type="button" className="btn btn-secondary ia-boton" onClick={analizar} disabled={estado.paso === "pensando"}>
           {estado.paso === "pensando" ? "Analizando con IA…" : etiqueta}
         </button>
-      )}
-      {estado.paso === "sinIA" && (
-        <p className="muted nota-chica">
-          La IA del sitio todavía no está activada.{" "}
-          <button type="button" className="link-btn" onClick={() => copiar("Copiado. Pégalo en Gemini, ChatGPT o la IA que uses.")}>Copiar el análisis para tu IA</button>
-        </p>
       )}
       {estado.paso === "copiado" && <p className="muted nota-chica">{estado.mensaje}</p>}
       {estado.paso === "error" && <p className="alert-text nota-chica" role="alert">{estado.mensaje}</p>}
