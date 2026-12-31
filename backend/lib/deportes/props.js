@@ -1,10 +1,11 @@
 // Líneas por jugador ("más o menos", como en Draftea) para NBA y NFL.
-// La línea y el momio son de DraftKings; la probabilidad combina 70% lo que paga la casa y 30% las
-// estadísticas partido por partido del jugador en la temporada.
+// La línea y el momio son de DraftKings. Con momio, la probabilidad sale de lo que paga la casa,
+// corregida por su sesgo (ver CALIBRADO); las estadísticas del jugador se muestran pero no la mueven,
+// porque al medirlas contra líneas reales no mejoraban nada.
 import { memo } from '../datos.js';
 import { espn, core, lesionesSleeper } from './fuentes.js';
 import { DEPORTES, FUERA } from './equipos.js';
-import { PESO_CASAS, acotar, media5, probCasa, promedio, desviacion, probMasConteo, phi, redondear } from './mate.js';
+import { acotar, media5, probCasa, promedio, desviacion, probMasConteo, phi, redondear } from './mate.js';
 
 // ---------- catálogo ----------
 const num = x => Number(String(x ?? '').split('-')[0]) || 0; // "3-7" (metidos-intentados) -> 3
@@ -173,7 +174,7 @@ export const historial = (deporte, id) => espn(`/common/v3/sports/${DEPORTES[dep
 }).catch(() => []);
 
 // ---------- modelo ----------
-function probMas(dist, media, desv, linea) {
+export function probMas(dist, media, desv, linea) {
   if (dist === 'yardas') return 1 - phi((linea - media) / Math.max(desv, 0.35 * media, 3));
   const dispersion = media > 0 ? Math.max((0.9 * desv * desv) / media, 1.05) : 1.05;
   return probMasConteo(media, dispersion, linea);
@@ -190,22 +191,37 @@ function mediaDeMercado(dist, desv, linea, p) {
   return (a + b) / 2;
 }
 
-const combinar = (casa, propia) => {
-  if (casa == null) return propia;
-  if (propia == null) return casa;
-  return Math.max(casa, 0.01) ** PESO_CASAS * Math.max(propia, 0.01) ** (1 - PESO_CASAS);
+// Ajustado con ~44,000 líneas reales de dos lados y ~60,000 de un lado (calibracion/lineas-ajustar.js).
+// Cada par [a, b] corrige así: p = logística(a + b * logit(probabilidad de la casa)).
+//   dos: líneas con "más" y "menos"; escalera: "X o más"; si: "anota", "doble-doble", etc.
+export const CALIBRADO = {
+  nba: { dos: [-0.032, 1.135], escalera: [-0.129, 0.914], si: [0.016, 1.23] },
+  nhl: { dos: [0, 1.1], escalera: [-0.174, 1], si: [-0.109, 1.04] },
+  mlb: { dos: [-0.057, 1.096], escalera: [-0.211, 1.094], si: [0.091, 1.167] },
 };
+// NFL: ESPN publica la línea sin momio. Se usa cuántas veces sale el "más" en cada tipo (logit).
+const NFL_BASE = -0.1;
+const NFL_SESGO = {
+  'Total Passing Touchdowns (incl. overtime)': -0.18, 'Total Rushing Yards (incl. overtime)': -0.16,
+  'Longest Rush (incl. overtime)': -0.15, 'Total Sacks (incl. overtime)': -0.37,
+  'Total Tackles Plus Assists (incl. overtime)': -0.14, 'Total Carries (incl. overtime)': -0.17,
+};
+const corregir = (p, [a, b]) => {
+  const x = acotar(p, 0.004, 0.98);
+  return 1 / (1 + Math.exp(-(a + b * Math.log(x / (1 - x)))));
+};
+const unLado = (deporte, clase, cuota) => (cuota > 1 && CALIBRADO[deporte] ? corregir(1 / cuota, CALIBRADO[deporte][clase]) : null);
 
 // Media ponderada: temporada, últimos 10 y últimos 5. Calibrado con ~10,000 casos de NBA y NHL
 // (calibracion/props.js): la temporada completa predice mejor que la racha reciente.
-const esperadoDe = v => (v.length ? 0.6 * promedio(v) + 0.28 * promedio(v.slice(0, 10)) + 0.12 * promedio(v.slice(0, 5)) : null);
+export const esperadoDe = v => (v.length ? 0.6 * promedio(v) + 0.28 * promedio(v.slice(0, 10)) + 0.12 * promedio(v.slice(0, 5)) : null);
 const aciertos = (v, linea, n) => {
   const x = v.slice(0, n);
   return [x.filter(y => y > linea).length, x.length];
 };
 
 // Una línea de un jugador con probabilidad, promedios y lo que hizo en sus últimos partidos.
-export function evaluarLinea({ tipo, etiqueta, valor, dist = 'conteo', juegos, lados, escalera = [] }) {
+export function evaluarLinea({ deporte = 'nba', tipo, etiqueta, valor, dist = 'conteo', juegos, lados, escalera = [] }) {
   const v = juegos.map(x => valor(x.g));
   const ultimos = juegos.slice(0, 10).map(x => ({ v: valor(x.g), rival: x.rival, casa: x.casa, fecha: x.fecha }));
   const base = {
@@ -214,10 +230,11 @@ export function evaluarLinea({ tipo, etiqueta, valor, dist = 'conteo', juegos, l
   };
   if (dist === 'si') {
     const cuota = lados[0]?.cuota ?? null;
-    // frecuencia del jugador suavizada: con pocos partidos no se va a 0 ni a 100%
-    const propia = v.length ? (v.filter(x => x > 0).length + 0.5) / (v.length + 3) : null;
-    const casa = probCasa(cuota, null);
-    const prob = acotar(combinar(casa, propia) ?? 0.05, 0.005, 0.97);
+    // sin momio: frecuencia del jugador suavizada (con pocos partidos no se va a 0 ni a 100%).
+    // "2+ touchdowns" es raro y necesita más suavizado.
+    const [mas, total] = tipo === 'Player to score 2 or more touchdowns' ? [0.25, 8] : [0.5, 3];
+    const propia = v.length ? (v.filter(x => x > 0).length + mas) / (v.length + total) : null;
+    const prob = acotar(unLado(deporte, 'si', cuota) ?? propia ?? 0.05, 0.003, 0.97);
     return { ...base, linea: 0.5, soloSi: true, probMas: prob, probMenos: 1 - prob, cuotaMas: cuota, cuotaMenos: null, hit: { l5: aciertos(v, 0.5, 5), l10: aciertos(v, 0.5, 10), temporada: aciertos(v, 0.5, v.length) }, escalera: [] };
   }
   const propia = esperadoDe(v);
@@ -227,10 +244,16 @@ export function evaluarLinea({ tipo, etiqueta, valor, dist = 'conteo', juegos, l
   if (linea == null) return null;
   const desvUsada = desv ?? Math.sqrt(Math.max(propia ?? linea, 1) * 1.5);
   const cuotaMas = lados[0]?.cuota ?? null, cuotaMenos = lados[1]?.cuota ?? null;
-  // sin momio publicado, la propia línea es la opinión de la casa: 50/50
-  const pCasa = principal ? probCasa(cuotaMas, cuotaMenos) ?? 0.5 : null;
-  const media = combinar(pCasa == null ? null : mediaDeMercado(dist, desvUsada, linea, pCasa), propia);
-  const p = acotar(probMas(dist, media, desvUsada, linea), 0.005, 0.995);
+  // con línea: manda la casa. Sin momio (NFL), lo que suele salir en ese tipo. Sin línea: la estadística.
+  let p = null;
+  if (principal) {
+    const pCasa = probCasa(cuotaMas, cuotaMenos);
+    if (deporte === 'nfl' && pCasa == null) p = corregir(0.5, [NFL_SESGO[tipo] ?? NFL_BASE, 1]);
+    else p = corregir(pCasa ?? 0.5, CALIBRADO[deporte]?.dos ?? [0, 1]);
+  }
+  // media que corresponde a esa probabilidad (para las escaleras sin momio y el "esperado")
+  const media = p == null ? propia : mediaDeMercado(dist, desvUsada, linea, p);
+  p = acotar(p ?? probMas(dist, media, desvUsada, linea), 0.005, 0.995);
   return {
     ...base, linea, esperado: redondear(media, 1), sinLineaDeCasa: !principal,
     probMas: p, probMenos: 1 - p, cuotaMas, cuotaMenos,
@@ -238,7 +261,7 @@ export function evaluarLinea({ tipo, etiqueta, valor, dist = 'conteo', juegos, l
     escalera: escalera
       .filter(e => e.linea > 0)
       .sort((a, b) => a.linea - b.linea)
-      .map(e => ({ n: e.linea, cuota: e.cuota, prob: acotar(probMas(dist, media, desvUsada, e.linea - 0.5), 0.005, 0.995), hit: aciertos(v, e.linea - 0.5, 10) })),
+      .map(e => ({ n: e.linea, cuota: e.cuota, prob: acotar(unLado(deporte, 'escalera', e.cuota) ?? probMas(dist, media, desvUsada, e.linea - 0.5), 0.003, 0.995), hit: aciertos(v, e.linea - 0.5, 10) })),
   };
 }
 
@@ -288,7 +311,7 @@ export async function propsPartido(deporte, partido) {
     const juegos = await historial(deporte, id);
     const lista = Object.entries(mercados).map(([tipo, m]) => {
       const [etiqueta, valor, dist] = TIPOS[deporte][tipo];
-      return evaluarLinea({ tipo, etiqueta, valor, dist, juegos, lados: m.lados, escalera: m.escalera });
+      return evaluarLinea({ deporte, tipo, etiqueta, valor, dist, juegos, lados: m.lados, escalera: m.escalera });
     }).filter(x => x && (!sinCasa || x.promedio > 0.5));
     if (!lista.length) return null;
     const lesion = sleeper[id]?.estado ?? info.lesion;
@@ -325,7 +348,7 @@ export function mejoresProps(partido, jugadores, max = 12) {
           partidoId: partido.id, partido: partido.titulo, fecha: partido.fecha,
           jugadorId: j.id, jugador: j.nombre, foto: j.foto, equipo: j.equipo, etiqueta: m.etiqueta,
           mercado: texto, prob, cuota, historico, racha: `${lado === 'Mas' ? si : de - si} de ${de}`, promedio: m.soloSi ? null : m.l10,
-          nota: prob * 0.6 + historico * 0.4 + (cuota ? 0.03 : 0), // primero lo que tiene momio real
+          nota: prob + historico * 0.05 + (cuota ? 0.03 : 0), // manda la probabilidad; la racha casi no predice
         });
       }
     }

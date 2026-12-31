@@ -131,7 +131,10 @@ export default function Props({ p, boleto }) {
       {lista.length > abiertos && (
         <button type="button" className="btn btn-secondary" onClick={() => setAbiertos((n) => n + 12)}>Ver {Math.min(12, lista.length - abiertos)} jugadores más</button>
       )}
-      <p className="muted nota-chica">Línea y momio: DraftKings vía ESPN. Draftea y otras casas pueden tener líneas distintas: compara antes de entrar.</p>
+      <p className="muted nota-chica">
+        Línea y momio: DraftKings vía ESPN. La probabilidad sale de lo que paga la casa (en NFL, donde no hay momio, de cuántas veces sale cada tipo de línea),
+        corregido con resultados reales. Los promedios y rachas son de referencia. Draftea y otras casas pueden tener líneas distintas: compara antes de entrar.
+      </p>
     </div>
   );
 }
