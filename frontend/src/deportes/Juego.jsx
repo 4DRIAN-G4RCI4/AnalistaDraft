@@ -5,7 +5,8 @@ import Icono from "../components/Icono";
 import Puntos from "../components/Puntos";
 import { MOMENTO } from "../components/Recomendaciones";
 import Props, { MejoresProps } from "./Props";
-import { Cargando, Duelo, Falla, FilaMercado, Foto, Logo, Noticias, ParlaysDelPartido, Pestanas, useRecurso } from "./comunes";
+import { Cargando, Duelo, Falla, FilaMercado, Foto, Logo, Noticias, ParlaysDelPartido, Pestanas, useRecurso, paraIA } from "./comunes";
+import AnalisisIA from "../components/AnalisisIA";
 
 const signo = (x) => (x > 0 ? `+${x}` : `${x}`);
 const UNIDAD = { nhl: "goles", mlb: "carreras" };
@@ -95,6 +96,7 @@ function Resumen({ p, boleto }) {
             </li>
           </ul>
           <Puntos fuertes={r.fuertes} alertas={r.alertas} balance={[]} />
+          <AnalisisIA {...paraIA(p, p.deporte.toUpperCase())} />
         </section>
       </div>
       {p.estado === "pre" && <ParlaysDelPartido p={p} boleto={boleto} />}

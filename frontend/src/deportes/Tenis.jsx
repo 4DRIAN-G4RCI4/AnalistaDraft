@@ -3,7 +3,8 @@ import { useState } from "react";
 import { fecha, pct } from "../format";
 import Icono from "../components/Icono";
 import Puntos from "../components/Puntos";
-import { Cargando, Duelo, Falla, FilaMercado, Foto, ParlaysDelPartido, useRecurso } from "./comunes";
+import { Cargando, Duelo, Falla, FilaMercado, Foto, ParlaysDelPartido, useRecurso, paraIA } from "./comunes";
+import AnalisisIA from "../components/AnalisisIA";
 
 export const SUPERFICIE = { Hard: "Cancha dura", Clay: "Arcilla", Grass: "Pasto", Carpet: "Carpeta" };
 
@@ -90,6 +91,7 @@ export default function Tenis({ circuito, id, boleto, onVolver }) {
             {d.resumen.destacadas.lista.map((x) => <FilaMercado key={x.mercado} p={d} x={x} boleto={boleto} />)}
           </ul>
           <Puntos fuertes={d.resumen.fuertes} alertas={d.resumen.alertas} balance={[]} />
+          <AnalisisIA {...paraIA(d, "tenis")} />
         </section>
         <section className="panel">
           <div className="panel-head"><h2>Comparativa</h2></div>

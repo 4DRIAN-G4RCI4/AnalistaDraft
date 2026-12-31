@@ -10,6 +10,7 @@ import Ganador from "./Ganador";
 import Alineaciones from "./Alineaciones";
 import ParlayPartidoCard from "./ParlayPartidoCard";
 import { armarParlaysPartido } from "../parlaysPartido";
+import AnalisisIA from "./AnalisisIA";
 import Icono from "./Icono";
 
 const PRINCIPALES = [
@@ -291,6 +292,18 @@ export default function PartidoPage({ p, boleto, onVolver, vivoInicial = null })
         </div>
         <Ganador local={p.local.nombre} visita={p.visita.nombre} prob={{ local: p.probs.Local, empate: p.probs.Empate, visita: p.probs.Visita }} />
         <MejorApuesta p={p} boleto={boleto} completa />
+        <AnalisisIA
+          titulo={p.titulo}
+          deporte="fútbol"
+          selecciones={(d.lista ?? []).slice(0, 6).map((x) => ({ partido: p.titulo, mercado: x.nombre ?? x.mercado, prob: x.prob, cuota: x.cuota ?? null }))}
+          datos={[
+            `Fecha: ${p.fecha?.slice(0, 10)}. Gana ${p.local.nombre} ${pct(p.probs.Local)}, empate ${pct(p.probs.Empate)}, gana ${p.visita.nombre} ${pct(p.probs.Visita)}.`,
+            `Goles esperados: ${p.golesEsperados.local.toFixed(1)} - ${p.golesEsperados.visita.toFixed(1)}.`,
+            ...(r.fuertes ?? []),
+            ...(r.alertas ?? []),
+            ...(p.noticias ?? []).slice(0, 4).map((n) => `Noticia: ${n.titulo}`),
+          ]}
+        />
       </section>
 
       {parlays && (parlays.factible || parlays.sonador) && (

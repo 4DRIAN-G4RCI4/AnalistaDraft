@@ -3,7 +3,8 @@ import { useState } from "react";
 import { fecha, momio, pct } from "../format";
 import Icono from "../components/Icono";
 import Puntos from "../components/Puntos";
-import { Cargando, Duelo, Falla, FilaMercado, Foto, ParlaysDelPartido, useRecurso } from "./comunes";
+import { Cargando, Duelo, Falla, FilaMercado, Foto, ParlaysDelPartido, useRecurso, paraIA } from "./comunes";
+import AnalisisIA from "../components/AnalisisIA";
 import { numero } from "./Tenis";
 
 // Probabilidad sin el margen de la casa a partir de los dos momios.
@@ -121,6 +122,7 @@ export default function Pelea({ deporte, id, boleto, onVolver }) {
             <p className="muted">Nada con probabilidad suficiente. A veces lo mejor es no apostar.</p>
           )}
           <Puntos fuertes={d.resumen.fuertes} alertas={d.resumen.alertas} balance={[]} />
+          <AnalisisIA {...paraIA(d, deporte === "ufc" ? "UFC (artes marciales mixtas)" : "boxeo")} />
         </section>
         {deporte === "ufc" && (
           <section className="panel">

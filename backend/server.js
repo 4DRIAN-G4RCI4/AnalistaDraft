@@ -6,6 +6,7 @@ import zlib from 'node:zlib';
 import { LIGAS, tabla, partidos, noticias, valorPlantilla, memo, limpiarDisco, enVivo, buscarPartido } from './lib/datos.js';
 import { golesEsperados, mercados, decimal, sinMargen, armarParlays, ajustarAMercado, combinarGoles, conteoEsperado, mercadosConteo, fraccion1T, mercadosTiempos, probGoleadores, mercadosVivo } from './lib/modelo.js';
 import { momiosJugadores } from './lib/momios-jugadores.js';
+import { iaActiva, revisarPeticion, pedirAnalisis, verAnalisis } from './lib/ia.js';
 import { previa, estadisticasEquipo, videosPartido, goleadoresLiga, CATEGORIAS } from './lib/stats.js';
 import { eventosLiga, buscarEvento, consenso } from './lib/cuotas.js';
 import { resumenPartido } from './lib/analisis.js';
@@ -293,6 +294,30 @@ const enviar = (res, code, data) => {
   res.end(JSON.stringify(data));
 };
 
+// Cuerpo JSON de un POST, con tope de tamaño
+async function leerCuerpo(req, max = 12e3) {
+  let texto = '';
+  for await (const trozo of req) {
+    texto += trozo;
+    if (texto.length > max) return null;
+  }
+  try { return JSON.parse(texto); } catch { return null; }
+}
+
+// Análisis con IA gratuita: POST deja la consulta en marcha, GET ?id= trae la respuesta.
+async function rutaIA(req, res, url) {
+  if (req.method === 'POST') {
+    const peticion = revisarPeticion(await leerCuerpo(req));
+    if (!peticion) return enviar(res, 400, { error: 'Consulta inválida.' });
+    const { codigo, ...datos } = pedirAnalisis(peticion, String(req.headers['x-nf-client-connection-ip'] ?? ipCliente(req)).slice(0, 60));
+    return enviar(res, codigo, datos);
+  }
+  const id = url.searchParams.get('id');
+  if (!id) return enviar(res, 200, { activa: iaActiva() });
+  const { codigo, ...datos } = verAnalisis(id);
+  return enviar(res, codigo, datos);
+}
+
 // Netlify guarda en su borde las respuestas correctas: muchas visitas iguales no llegan a Render.
 function cacheDeBorde(res, ruta) {
   const segundos = /envivo|\/partido$/.test(ruta) ? 30 : 120;
@@ -306,10 +331,11 @@ function cacheDeBorde(res, ruta) {
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
-  if (url.pathname.startsWith('/api/')) cacheDeBorde(res, url.pathname);
+  if (url.pathname.startsWith('/api/') && url.pathname !== '/api/ia') cacheDeBorde(res, url.pathname);
   try {
-    if (req.method !== 'GET' && req.method !== 'HEAD') return enviar(res, 405, { error: 'Método no permitido' });
+    if (req.method !== 'GET' && req.method !== 'HEAD' && !(req.method === 'POST' && url.pathname === '/api/ia')) return enviar(res, 405, { error: 'Método no permitido' });
     if (url.pathname.startsWith('/api/') && excedeLimite(req)) return enviar(res, 429, { error: 'Demasiadas consultas, espera un minuto.' });
+    if (url.pathname === '/api/ia') return await rutaIA(req, res, url);
     if (url.pathname === '/api/ligas') return enviar(res, 200, LIGAS);
     if (url.pathname === '/api/tablas') {
       const r = await Promise.allSettled(Object.keys(LIGAS).map(tabla)); // una liga caída no tumba las demás
