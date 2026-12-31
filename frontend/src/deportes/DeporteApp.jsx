@@ -13,39 +13,48 @@ import { fecha, momio, pct } from "../format";
 import Selector from "./Selector";
 import Juego from "./Juego";
 import Tenis, { SUPERFICIE } from "./Tenis";
+import Pelea, { Calculadora } from "./Pelea";
+import F1, { CampeonatoF1, PasadasF1 } from "./F1";
 import { MejoresProps } from "./Props";
 import { Lideres, Pasadas, Tablas } from "./Vistas";
 import { Cargando, Duelo, Falla, Foto, Logo, Noticias, Pestanas, Vacio, seleccion, useRecurso } from "./comunes";
 import AddButton from "../components/AddButton";
 
-const TITULOS = { nba: "NBA", nfl: "Fútbol Americano", tenis: "Tenis" };
+const TITULOS = { nba: "NBA", nfl: "Fútbol Americano", tenis: "Tenis", nhl: "Hockey NHL", mlb: "Béisbol MLB", ufc: "UFC", boxeo: "Boxeo", f1: "Fórmula 1" };
+// deportes de uno contra uno: se muestran fotos y probabilidad en lugar de marcador esperado
+const INDIVIDUAL = ["tenis", "ufc", "boxeo"];
+const PELEAS = ["ufc", "boxeo"];
+const SIN_VISTAS = { ufc: ["tablas", "jugadores"], boxeo: ["tablas", "jugadores"], f1: ["jugadores"] };
+const BAJO = ["nhl", "mlb"]; // marcadores con un decimal
 const parametro = (k) => new URLSearchParams(window.location.search).get(k);
 const signo = (x) => (x > 0 ? `+${x}` : `${x}`);
 
 function Tarjeta({ p, boleto, onAbrir }) {
   const tenis = p.deporte === "tenis";
+  const pelea = PELEAS.includes(p.deporte);
+  const individual = INDIVIDUAL.includes(p.deporte);
   const top = p.resumen.destacadas.lista[0];
-  const lados = tenis ? [["local", p.local], ["visita", p.visita]] : [["visita", p.visita], ["local", p.local]];
+  const lados = individual ? [["local", p.local], ["visita", p.visita]] : [["visita", p.visita], ["local", p.local]];
   return (
     <article className="panel match">
       <div className="match-date">
-        {tenis && <span className="match-liga">{p.torneo} · {p.ronda}</span>}
+        {individual && <span className="match-liga">{p.torneo} · {p.ronda}</span>}
         {p.estado === "in" ? <span className="parlay-live-badge vivo">{p.detalle}</span> : fecha(p.fecha)}
       </div>
       {lados.map(([lado, e], i) => (
         <div key={lado} className="tarjeta-equipo">
-          {tenis ? <Foto src={e.foto} nombre={e.nombre} size={44} insignia={e.bandera} /> : <Logo src={e.logo} nombre={e.nombre} />}
+          {individual ? <Foto src={e.foto} nombre={e.nombre} size={44} insignia={e.bandera} /> : <Logo src={e.logo} nombre={e.nombre} />}
           <span className="tarjeta-nombre">
             <b>{e.nombre}</b>
-            <small className="muted">{tenis ? `${e.ranking ? `#${e.ranking} · ` : ""}${e.ganados}-${e.perdidos}` : e.record}</small>
+            <small className="muted">{tenis ? `${e.ranking ? `#${e.ranking} · ` : ""}${e.ganados}-${e.perdidos}` : e.record}{p.deporte === "mlb" && e.abridor ? ` · abre ${e.abridor.nombre}` : ""}</small>
           </span>
           <span className="tarjeta-num">
-            {p.estado === "in" ? (tenis ? p.marcador[i].join(" ") : e.marcador) : tenis ? pct(p.ganador[lado]) : Math.round(p.esperado[lado])}
+            {individual ? (p.estado === "in" && tenis ? p.marcador[i].join(" ") : pct(p.ganador[lado])) : p.estado === "in" ? e.marcador : BAJO.includes(p.deporte) ? p.esperado[lado].toFixed(1) : Math.round(p.esperado[lado])}
           </span>
         </div>
       ))}
-      <Duelo izquierda={tenis ? lados[0][1].nombre.split(" ").at(-1) : p.visita.abrev} derecha={tenis ? lados[1][1].nombre.split(" ").at(-1) : p.local.abrev} prob={p.vivo ? p.vivo.visita : p.ganador[lados[0][0]]} />
-      {!tenis && p.momios && (
+      <Duelo izquierda={individual ? lados[0][1].nombre.split(" ").at(-1) : p.visita.abrev} derecha={individual ? lados[1][1].nombre.split(" ").at(-1) : p.local.abrev} prob={p.vivo ? p.vivo.visita : p.ganador[lados[0][0]]} />
+      {!individual && p.momios && (
         <div className="match-chips">
           {p.momios.spread != null && <span className="fuente-chip neutro">{p.local.abrev} {signo(p.momios.spread)}</span>}
           {p.momios.total != null && <span className="fuente-chip neutro">Total {p.momios.total}</span>}
@@ -53,6 +62,9 @@ function Tarjeta({ p, boleto, onAbrir }) {
         </div>
       )}
       {tenis && <div className="match-chips"><span className="fuente-chip neutro">{SUPERFICIE[p.superficie] ?? p.superficie}</span></div>}
+      {pelea && p.momios && (
+        <div className="match-chips"><span className="fuente-chip casas">{p.momios.casa}: {momio(p.momios.local)} / {momio(p.momios.visita)}</span></div>
+      )}
       {top && p.estado === "pre" && (
         <div className="tarjeta-pick">
           <span><small className="muted">Lo más probable</small>{top.nombre}</span>
@@ -63,7 +75,7 @@ function Tarjeta({ p, boleto, onAbrir }) {
         </div>
       )}
       <button type="button" className="btn ver-mas" onClick={() => onAbrir(p.id)}>
-        {tenis ? "Ver más: todos los datos del partido" : "Ver más: jugadores, líneas y mercados"} <Icono nombre="flechaDer" size={15} />
+        {pelea ? "Ver más: método, asaltos y mercados" : tenis ? "Ver más: todos los datos del partido" : "Ver más: jugadores, líneas y mercados"} <Icono nombre="flechaDer" size={15} />
       </button>
       {p.bajas > 0 && <span className="ver-mas-nota alert-text">{p.bajas} baja(s) reportada(s)</span>}
     </article>
@@ -72,10 +84,12 @@ function Tarjeta({ p, boleto, onAbrir }) {
 
 function Lista({ deporte, circuito, onCircuito, boleto, onAbrir }) {
   const tenis = deporte === "tenis";
+  const pelea = PELEAS.includes(deporte);
+  const conJugadores = !tenis && !pelea;
   const q = tenis ? `?circuito=${circuito}` : "";
   const { data, error, refrescar } = useRecurso(`/api/${deporte}/partidos${q}`, { cada: 5 * 60e3, guardarlo: true });
-  const vivos = useRecurso(`/api/${deporte}/envivo${q}`, { cada: 45e3 });
-  const props = useRecurso(tenis ? null : `/api/${deporte}/props`);
+  const vivos = useRecurso(pelea ? null : `/api/${deporte}/envivo${q}`, { cada: 45e3 });
+  const props = useRecurso(conJugadores ? `/api/${deporte}/props` : null);
   const noticias = useRecurso(tenis ? null : `/api/${deporte}/noticias`);
   const partidos = data?.partidos ?? [];
   const [cuantos, setCuantos] = useState(10);
@@ -99,7 +113,7 @@ function Lista({ deporte, circuito, onCircuito, boleto, onAbrir }) {
                   <div className="match-grid">{vivos.data.map((p) => <Tarjeta key={p.id} p={p} boleto={boleto} onAbrir={onAbrir} />)}</div>
                 </>
               )}
-              <h2 className="section-title">Próximos partidos <span className="panel-sub">{partidos.length}</span></h2>
+              <h2 className="section-title">{pelea ? "Próximas peleas" : "Próximos partidos"} <span className="panel-sub">{partidos.length}</span></h2>
               {partidos.length ? (
                 <>
                   <div className="match-grid">{partidos.slice(0, cuantos).map((p) => <Tarjeta key={p.id} p={p} boleto={boleto} onAbrir={onAbrir} />)}</div>
@@ -110,14 +124,21 @@ function Lista({ deporte, circuito, onCircuito, boleto, onAbrir }) {
                   )}
                 </>
               ) : (
-                <Vacio titulo="Todavía no hay partidos definidos">
-                  {tenis ? "El cuadro de estos torneos aún no tiene jugadores confirmados. Prueba el otro circuito o vuelve mañana." : "No hay partidos programados en estos días."}
+                <Vacio titulo={deporte === "boxeo" ? "Sin peleas con mercado abierto" : "Todavía no hay partidos definidos"}>
+                  {tenis
+                    ? "El cuadro de estos torneos aún no tiene jugadores confirmados. Prueba el otro circuito o vuelve mañana."
+                    : deporte === "boxeo"
+                      ? "Las peleas aparecen cuando abre su mercado, por lo general unos días antes. Mientras, usa la calculadora de abajo."
+                      : data.proximo
+                        ? `Fuera de temporada o en descanso. Los juegos vuelven el ${new Date(data.proximo).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" })}. Mientras puedes ver tablas y jugadores del último año.`
+                        : "No hay partidos programados en estos días."}
                 </Vacio>
               )}
+              {deporte === "boxeo" && <Calculadora />}
             </section>
             <aside id="recomendado" className="home-aside">
               <Recomendaciones partidos={partidos} boleto={boleto} onAbrir={(p) => onAbrir(p.id)} />
-              {!tenis && (props.data ? <MejoresProps titulo="Jugadores: lo mejor de la jornada" lista={props.data} boleto={boleto} onAbrir={onAbrir} /> : !props.error && <Cargando texto="Revisando jugadores…" />)}
+              {conJugadores && (props.data ? <MejoresProps titulo="Jugadores: lo mejor de la jornada" lista={props.data} boleto={boleto} onAbrir={onAbrir} /> : !props.error && <Cargando texto="Revisando jugadores…" />)}
             </aside>
           </div>
 
@@ -125,7 +146,7 @@ function Lista({ deporte, circuito, onCircuito, boleto, onAbrir }) {
           <p className="muted parlays-nota">Ideas de combinación para analizar. Aquí no se apuesta: si te late, ármalo en tu casa de apuestas.</p>
           <div className="parlay-grid">
             <ParlayCard destacado titulo="Más probable" descripcion="La selección más probable de cada partido, una por partido." parlay={conFecha(data.parlays.masProbable)} />
-            {!tenis && <ParlayCard titulo="Con valor vs casas" descripcion="Donde la estadística ve más probabilidad que lo que pagan las casas." parlay={conFecha(data.parlays.conValor)} />}
+            {conJugadores && <ParlayCard titulo="Con valor vs casas" descripcion="Donde la estadística ve más probabilidad que lo que pagan las casas." parlay={conFecha(data.parlays.conValor)} />}
           </div>
           <Noticias lista={noticias.data} />
           <p className="updated">Datos de las {new Date(data.actualizado).toLocaleTimeString("es-MX")}. <button type="button" className="link-btn" onClick={refrescar}>Actualizar</button></p>
@@ -170,20 +191,30 @@ export default function DeporteApp({ deporte, onDeporte }) {
 
   return (
     <div className="app">
-      <NavBar enBoleto={boleto.piernas.length} base={ruta.juego || ruta.vista ? `/?deporte=${deporte}` : ""} onBoleto={() => setBoletoAbierto(true)} onVista={(vista) => ir({ vista })} />
+      <NavBar sinVistas={SIN_VISTAS[deporte]} enBoleto={boleto.piernas.length} base={ruta.juego || ruta.vista ? `/?deporte=${deporte}` : ""} onBoleto={() => setBoletoAbierto(true)} onVista={(vista) => ir({ vista })} />
       <Selector deporte={deporte} onElegir={onDeporte} />
 
       {ruta.juego ? (
-        deporte === "tenis" ? (
+        deporte === "f1" ? (
+          <F1 key={ruta.juego} id={ruta.juego} boleto={boleto} onAbrir={abrir} onVolver={volver} />
+        ) : PELEAS.includes(deporte) ? (
+          <Pelea key={ruta.juego} deporte={deporte} id={ruta.juego} boleto={boleto} onVolver={volver} />
+        ) : deporte === "tenis" ? (
           <Tenis key={ruta.juego} circuito={ruta.circuito} id={ruta.juego} boleto={boleto} onVolver={volver} />
         ) : (
           <Juego key={ruta.juego} deporte={deporte} id={ruta.juego} boleto={boleto} onVolver={volver} />
         )
-      ) : ruta.vista === "tablas" ? (
+      ) : deporte === "f1" && ruta.vista === "tablas" ? (
+        <CampeonatoF1 onVolver={volver} />
+      ) : deporte === "f1" && (ruta.vista === "pasadas" || ruta.vista === "aciertos") ? (
+        <PasadasF1 onVolver={volver} />
+      ) : deporte === "f1" ? (
+        <F1 boleto={boleto} onAbrir={abrir} />
+      ) : ruta.vista === "tablas" && !PELEAS.includes(deporte) ? (
         <Tablas deporte={deporte} circuito={ruta.circuito} onCircuito={cambiarCircuito} onVolver={volver} />
-      ) : ruta.vista === "jugadores" && deporte !== "tenis" ? (
+      ) : ruta.vista === "jugadores" && !INDIVIDUAL.includes(deporte) ? (
         <Lideres deporte={deporte} onVolver={volver} />
-      ) : ruta.vista === "jugadores" ? (
+      ) : ruta.vista === "jugadores" && deporte === "tenis" ? (
         <Tablas deporte={deporte} circuito={ruta.circuito} onCircuito={cambiarCircuito} onVolver={volver} />
       ) : ruta.vista === "pasadas" || ruta.vista === "aciertos" ? (
         <Pasadas deporte={deporte} circuito={ruta.circuito} onCircuito={cambiarCircuito} onAbrir={abrir} onVolver={volver} />

@@ -1,7 +1,7 @@
 {
-  "name": "AnalistaDraft — Fútbol, NBA, NFL y Tenis",
+  "name": "AnalistaDraft — Todos los deportes",
   "short_name": "AnalistaDraft",
-  "description": "Probabilidades y parlays de fútbol, NBA, fútbol americano y tenis, con datos públicos.",
+  "description": "Probabilidades y parlays de fútbol, NBA, NFL, tenis, béisbol, hockey, F1, UFC y boxeo, con datos públicos.",
   "start_url": "/?fuente=pwa",
   "scope": "/",
   "display": "standalone",

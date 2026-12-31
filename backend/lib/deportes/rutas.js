@@ -5,6 +5,10 @@ import { DEPORTES, lista, analizarPartido, marcadores, resumen, tablas, enVivo, 
 import { propsDe, mejoresProps } from './props.js';
 import { mercadosDeCasa } from './lineas.js';
 import { lideres } from './lideres.js';
+import { listaUFC, peleaUFC, pasadasUFC } from './ufc.js';
+import { listaBoxeo, peleaBoxeo, pasadasBoxeo } from './boxeo.js';
+import { listaF1, carreraF1, pasadasF1, tablasCampeonato } from './f1.js';
+import { vivoGoles, mercadosDeCasaGoles } from './goles.js';
 import { CIRCUITOS, listaTenis, partidoTenis, enVivoTenis, pasadasTenis, ranking } from './tenis.js';
 
 const ESPERA = 18e3; // el proxy de Netlify corta a los ~26 s
@@ -19,8 +23,9 @@ async function sinColgar(promesa) {
   return r;
 }
 
+const RUTA_NOTICIAS = { ufc: 'mma/ufc', boxeo: 'boxing', f1: 'racing/f1' };
 const noticias = deporte => memo(`dep-noticias:${deporte}`, 30 * 60e3, () =>
-  espn(`/site/v2/sports/${DEPORTES[deporte].ruta}/news?limit=12`, 30 * 60e3, j => ({
+  espn(`/site/v2/sports/${DEPORTES[deporte]?.ruta ?? RUTA_NOTICIAS[deporte]}/news?limit=12`, 30 * 60e3, j => ({
     articulos: (j.articles ?? []).map(a => ({ titulo: a.headline, resumen: a.description ?? '', url: a.links?.web?.href ?? null, fecha: a.published, img: a.images?.[0]?.url ?? null })),
   })).then(x => x.articulos));
 
@@ -30,7 +35,8 @@ async function partidoCompleto(deporte, id) {
   const base = todos.find(p => p.id === id);
   if (!base) return null;
   const analizado = await analizarPartido(deporte, base);
-  const { res, ...p } = analizado;
+  const { res, soloEstadistica: _s, ...p } = analizado;
+  const cfg = DEPORTES[deporte], goles = cfg.modelo === 'goles';
   const props = await propsDe(deporte, p).catch(e => {
     console.warn(`Sin líneas por jugador de ${id}: ${e.message}`);
     return { sinLineas: true, jugadores: [], lineasEquipo: [] };
@@ -40,12 +46,12 @@ async function partidoCompleto(deporte, id) {
     // en juego o terminado: marcador de jugadores fresco
     const fresco = await resumen(deporte, id, p.estado === 'in' ? 45e3 : 30 * 60e3).catch(() => null);
     caja = fresco?.jugadores ?? [];
-    if (p.estado === 'in') vivo = probVivo(DEPORTES[deporte], p, p.esperado.margen, p.esperado.total);
+    if (p.estado === 'in') vivo = (goles ? vivoGoles : probVivo)(cfg, p, p.esperado.margen, p.esperado.total);
   }
   const { lineasEquipo, ...jugadores } = props;
   return {
     ...p, vivo, caja,
-    mercados: [...p.mercados, ...mercadosDeCasa(DEPORTES[deporte], p, lineasEquipo)],
+    mercados: [...p.mercados, ...(goles ? mercadosDeCasaGoles : mercadosDeCasa)(cfg, p, lineasEquipo)],
     props: jugadores,
     mejoresProps: p.estado === 'pre' ? mejoresProps(p, props.jugadores) : [],
     lesiones: res?.lesiones ?? [], ultimos: res?.ultimos ?? [], videos: res?.videos ?? [], noticias: res?.noticias ?? [],
@@ -83,6 +89,31 @@ export async function rutaDeportes(url) {
       if (!/^\d{1,12}$/.test(id)) return [400, { error: 'Partido inválido' }];
       const momios = [momio(url.searchParams.get('m1')), momio(url.searchParams.get('m2'))];
       return sinColgar(partidoTenis(c, id, momios)).then(respuesta);
+    }
+    return [404, { error: 'No encontrado' }];
+  }
+
+  if (deporte === 'ufc' || deporte === 'boxeo') {
+    const ufc = deporte === 'ufc';
+    if (recurso === 'partidos') return sinColgar(ufc ? listaUFC() : listaBoxeo()).then(respuesta);
+    if (recurso === 'pasadas') return sinColgar(ufc ? pasadasUFC() : pasadasBoxeo()).then(respuesta);
+    if (recurso === 'noticias') return [200, await noticias(deporte).catch(() => [])];
+    if (recurso === 'partido') {
+      if (!/^[A-Z0-9]{1,30}$/.test(id)) return [400, { error: 'Pelea inválida' }];
+      const momios = [momio(url.searchParams.get('m1')), momio(url.searchParams.get('m2'))];
+      return sinColgar(ufc ? peleaUFC(id) : peleaBoxeo(id, momios)).then(respuesta);
+    }
+    return [404, { error: 'No encontrado' }];
+  }
+
+  if (deporte === 'f1') {
+    if (recurso === 'partidos') return sinColgar(listaF1()).then(respuesta);
+    if (recurso === 'pasadas') return sinColgar(pasadasF1()).then(respuesta);
+    if (recurso === 'tablas') return [200, await tablasCampeonato()];
+    if (recurso === 'noticias') return [200, await noticias(deporte).catch(() => [])];
+    if (recurso === 'partido') {
+      if (!/^\d{1,12}$/.test(id)) return [400, { error: 'Carrera inválida' }];
+      return sinColgar(carreraF1(id)).then(respuesta);
     }
     return [404, { error: 'No encontrado' }];
   }

@@ -4,14 +4,19 @@ Analista de fútbol gratuito: partidos, tabla, forma, valor de plantilla, notici
 
 > Probabilidades estimadas con datos públicos. **Ninguna apuesta es 100% segura.** Es información, no asesoría de apuestas.
 
-## Cuatro deportes
+## Nueve deportes
 
-Arriba se elige **Fútbol**, **NBA**, **Fútbol Americano (NFL)** o **Tenis (ATP y WTA)**.
+Arriba se elige **Fútbol**, **NBA**, **Fútbol Americano (NFL)**, **Tenis (ATP y WTA)**, **Béisbol (MLB)**, **Hockey (NHL)**, **Fórmula 1**, **UFC** o **Boxeo**.
 
 - **NBA y NFL:** ganador, hándicap, puntos totales y por equipo, mitades y cuartos, margen de victoria; líneas por jugador "más o menos" y "X o más" (puntos, rebotes, asistencias, triples, combinados, doble-doble; yardas, touchdowns, recepciones, pateo, tacleadas) con foto, promedios y sus últimos 10 partidos contra la línea; bajas, videos, marcador en vivo, tablas y líderes.
 - **Tenis:** ganador, 1er set, marcador en sets, total y hándicap de juegos, desempate y aces (ATP), con ranking, forma, superficie y saque. ESPN no publica momios de tenis: se puede capturar el de tu casa y pesa 70%.
 
-Fuentes de estos deportes: ESPN (partidos, momios y líneas de DraftKings, predictor, estadísticas), Sleeper (lesiones) y [TennisMyLife](https://stats.tennismylife.org) (saque y aces). El código está en `backend/lib/deportes/` y `frontend/src/deportes/`.
+- **NHL y MLB:** se calcula cada marcador posible (con tiempo extra o entradas extra): ganador, hándicap, totales, por equipo, 1er periodo / primeras 5 entradas, margen y marcador exacto; líneas por jugador (tiros a gol, puntos, goles, atajadas; hits, bases totales, jonrón, ponches del pitcher y más). En MLB pesa el abridor probable.
+- **UFC:** ganador con momio, método de victoria, asaltos y si llega a decisión, con la comparativa de cada peleador.
+- **Boxeo:** no hay estadística pública. La probabilidad sale del mercado Kalshi y del momio que captures; incluye calculadora y resultados recientes.
+- **Fórmula 1:** 20,000 carreras simuladas: ganador, podio, top 6, puntos y duelos; calendario, campeonato y carreras recientes.
+
+Fuentes de estos deportes: [Kalshi](https://kalshi.com) (boxeo y F1), ESPN (partidos, momios y líneas de DraftKings, predictor, estadísticas), Sleeper (lesiones) y [TennisMyLife](https://stats.tennismylife.org) (saque y aces). El código está en `backend/lib/deportes/` y `frontend/src/deportes/`.
 
 ## Qué hace (fútbol)
 

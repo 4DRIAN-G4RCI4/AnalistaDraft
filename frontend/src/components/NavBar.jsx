@@ -16,7 +16,8 @@ const ANCLAS = [
   ["parlays", "Parlays"],
 ];
 
-export default function NavBar({ enBoleto = 0, base = "", onBoleto, onVista }) {
+export default function NavBar({ enBoleto = 0, base = "", onBoleto, onVista, sinVistas = [] }) {
+  const vistas = VISTAS.filter(([v]) => !sinVistas.includes(v));
   const [scrolled, setScrolled] = useState(false);
   const [menu, setMenu] = useState(false);
 
@@ -60,7 +61,7 @@ export default function NavBar({ enBoleto = 0, base = "", onBoleto, onVista }) {
               {texto}
             </a>
           ))}
-          {VISTAS.map(([v, texto]) => (
+          {vistas.map(([v, texto]) => (
             <a
               key={v}
               href={`?vista=${v}`}
@@ -106,7 +107,7 @@ export default function NavBar({ enBoleto = 0, base = "", onBoleto, onVista }) {
             </div>
 
             <nav className="menu-lista" aria-label="Secciones">
-              {VISTAS.map(([v, texto, icono]) => (
+              {vistas.map(([v, texto, icono]) => (
                 <button key={v} type="button" className="menu-item" onClick={() => irA(v)}>
                   <Icono nombre={icono} size={18} />
                   <span>{texto}</span>
