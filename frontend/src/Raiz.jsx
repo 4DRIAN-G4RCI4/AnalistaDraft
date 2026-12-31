@@ -1,9 +1,12 @@
 // Elige qué deporte se está viendo. Fútbol es la app de siempre (URLs sin ?deporte=).
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import App from "./App";
-import DeporteApp from "./deportes/DeporteApp";
+import perezoso from "./perezoso";
 import { DEPORTES_UI } from "./deportes/Selector";
 import "./deportes/deportes.css";
+import "./md3.css";
+
+const DeporteApp = perezoso(() => import("./deportes/DeporteApp"));
 
 const VALIDOS = DEPORTES_UI.map(([id]) => id);
 
@@ -34,6 +37,11 @@ export default function Raiz() {
     return () => window.removeEventListener("popstate", alNavegar);
   }, []);
 
+  // cada deporte tiene su color (md3.css)
+  useEffect(() => {
+    document.documentElement.dataset.deporte = deporte;
+  }, [deporte]);
+
   function elegir(d) {
     window.history.pushState(null, "", d === "futbol" ? window.location.pathname : `?deporte=${d}`);
     try {
@@ -45,6 +53,9 @@ export default function Raiz() {
     setDeporte(d);
   }
 
-  if (deporte !== "futbol") return <DeporteApp key={deporte} deporte={deporte} onDeporte={elegir} />;
-  return <App onDeporte={elegir} />;
+  return (
+    <Suspense fallback={<div className="server-wake" role="status"><div className="server-wake-spinner" /></div>}>
+      {deporte !== "futbol" ? <DeporteApp key={deporte} deporte={deporte} onDeporte={elegir} /> : <App onDeporte={elegir} />}
+    </Suspense>
+  );
 }
