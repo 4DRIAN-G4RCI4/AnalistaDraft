@@ -1,5 +1,5 @@
 // NBA, Fútbol Americano y Tenis: lista de partidos y sus páginas.
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import NavBar from "../components/NavBar";
 import BoletoPanel from "../components/BoletoPanel";
 import Disclaimer from "../components/Disclaimer";
@@ -11,7 +11,6 @@ import Icono from "../components/Icono";
 import { useBoleto } from "../hooks/useBoleto";
 import { fecha, momio, pct } from "../format";
 import Selector from "./Selector";
-import Juego from "./Juego";
 import Tenis, { SUPERFICIE } from "./Tenis";
 import Pelea, { Calculadora } from "./Pelea";
 import F1, { CampeonatoF1, PasadasF1 } from "./F1";
@@ -19,6 +18,9 @@ import { MejoresProps } from "./Props";
 import { Lideres, Pasadas, Tablas } from "./Vistas";
 import { Cargando, Duelo, Falla, Foto, Logo, Noticias, Pestanas, Vacio, seleccion, useRecurso } from "./comunes";
 import AddButton from "../components/AddButton";
+import perezoso from "../perezoso";
+
+const Juego = perezoso(() => import("./Juego"));
 
 const TITULOS = { nba: "NBA", nfl: "Fútbol Americano", tenis: "Tenis", nhl: "Hockey NHL", mlb: "Béisbol MLB", ufc: "UFC", boxeo: "Boxeo", f1: "Fórmula 1" };
 // deportes de uno contra uno: se muestran fotos y probabilidad en lugar de marcador esperado
@@ -191,9 +193,10 @@ export default function DeporteApp({ deporte, onDeporte }) {
 
   return (
     <div className="app">
-      <NavBar sinVistas={SIN_VISTAS[deporte]} enBoleto={boleto.piernas.length} base={ruta.juego || ruta.vista ? `/?deporte=${deporte}` : ""} onBoleto={() => setBoletoAbierto(true)} onVista={(vista) => ir({ vista })} />
+      <NavBar sinVistas={SIN_VISTAS[deporte]} enBoleto={boleto.piernas.length} base={ruta.juego || ruta.vista ? `/?deporte=${deporte}` : ""} onBoleto={() => setBoletoAbierto(true)} onVista={(vista) => ir({ vista })} onInicio={volver} activa={ruta.vista ?? (ruta.juego ? null : "inicio")} />
       <Selector deporte={deporte} onElegir={onDeporte} />
 
+      <Suspense fallback={<Cargando />}>
       {ruta.juego ? (
         deporte === "f1" ? (
           <F1 key={ruta.juego} id={ruta.juego} boleto={boleto} onAbrir={abrir} onVolver={volver} />
@@ -221,6 +224,8 @@ export default function DeporteApp({ deporte, onDeporte }) {
       ) : (
         <Lista deporte={deporte} circuito={ruta.circuito} onCircuito={cambiarCircuito} boleto={boleto} onAbrir={abrir} />
       )}
+
+      </Suspense>
 
       <BoletoPanel boleto={boleto} abierto={boletoAbierto} setAbierto={setBoletoAbierto} />
       <InstalarApp />

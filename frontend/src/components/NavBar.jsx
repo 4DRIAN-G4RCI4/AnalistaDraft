@@ -16,7 +16,7 @@ const ANCLAS = [
   ["parlays", "Parlays"],
 ];
 
-export default function NavBar({ enBoleto = 0, base = "", onBoleto, onVista, sinVistas = [] }) {
+export default function NavBar({ enBoleto = 0, base = "", onBoleto, onVista, onInicio, activa, sinVistas = [] }) {
   const vistas = VISTAS.filter(([v]) => !sinVistas.includes(v));
   const [scrolled, setScrolled] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -93,6 +93,22 @@ export default function NavBar({ enBoleto = 0, base = "", onBoleto, onVista, sin
             {enBoleto > 0 && <i className="nav-punto" aria-hidden="true" />}
           </button>
         </div>
+      </nav>
+
+      <nav className="barra-nav" aria-label="Secciones principales">
+        {[["inicio", "Inicio", "balon", onInicio], ...vistas.filter(([v]) => v !== "aciertos").map(([v, texto, icono]) => [v, texto, icono, () => irA(v)])].map(([id, texto, icono, accion]) => (
+          <button key={id} type="button" aria-current={activa === id ? "page" : undefined} onClick={accion}>
+            <span className="barra-icono"><Icono nombre={icono} size={20} /></span>
+            {texto}
+          </button>
+        ))}
+        <button type="button" className="barra-boleto" onClick={onBoleto}>
+          <span className="barra-icono">
+            <Icono nombre="calculadora" size={20} />
+            {enBoleto > 0 && <i>{enBoleto}</i>}
+          </span>
+          Boleto
+        </button>
       </nav>
 
       {menu && (

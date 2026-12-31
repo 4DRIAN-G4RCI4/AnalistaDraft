@@ -1,24 +1,26 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import NavBar from "./components/NavBar";
 import Disclaimer from "./components/Disclaimer";
 import Footer from "./components/Footer";
 import ParlayCard from "./components/ParlayCard";
 import MatchCard from "./components/MatchCard";
-import PartidoPage from "./components/PartidoPage";
 import Recomendaciones from "./components/Recomendaciones";
 import EnVivo from "./components/EnVivo";
-import Tablas from "./components/Tablas";
-import VivoPage from "./components/VivoPage";
-import PasadasHoy from "./components/PasadasHoy";
 import Icono from "./components/Icono";
 import InstalarApp from "./components/InstalarApp";
-import ResultadoPage from "./components/ResultadoPage";
-import Jugadores from "./components/Jugadores";
 import { nombreMercado } from "./mercados";
 import BoletoPanel from "./components/BoletoPanel";
 import { useBoleto } from "./hooks/useBoleto";
 import Selector from "./deportes/Selector";
 import { useAnalisis, useLigas } from "./hooks/useAnalisis";
+import perezoso from "./perezoso";
+
+const PartidoPage = perezoso(() => import("./components/PartidoPage"));
+const Tablas = perezoso(() => import("./components/Tablas"));
+const VivoPage = perezoso(() => import("./components/VivoPage"));
+const PasadasHoy = perezoso(() => import("./components/PasadasHoy"));
+const ResultadoPage = perezoso(() => import("./components/ResultadoPage"));
+const Jugadores = perezoso(() => import("./components/Jugadores"));
 
 const DIAS = [3, 7, 14];
 const HOY = "hoy"; // todos los partidos de hoy de todas las ligas
@@ -132,6 +134,7 @@ export default function App({ onDeporte }) {
   }
 
   const cargando = (
+    <>
     <div className="panel state" aria-busy="true" role="status">
       <div className="server-wake-spinner" />
       <span className="state-title">{despertando ? "Despertando el servidor…" : "Analizando partidos…"}</span>
@@ -141,13 +144,16 @@ export default function App({ onDeporte }) {
           : "La primera vez descarga plantillas y estadísticas de los últimos partidos (~20 s); después queda guardado."}
       </span>
     </div>
+    <div className="esqueletos" aria-hidden="true"><i /><i /><i /></div>
+    </>
   );
 
   return (
     <div className="app">
-      <NavBar enBoleto={boleto.piernas.length} base={partidoId || vista || vivoId || resultadoId ? "/" : ""} onBoleto={() => setBoletoAbierto(true)} onVista={abrirVista} />
+      <NavBar enBoleto={boleto.piernas.length} base={partidoId || vista || vivoId || resultadoId ? "/" : ""} onBoleto={() => setBoletoAbierto(true)} onVista={abrirVista} onInicio={volver} activa={vista ?? (partidoId || vivoId || resultadoId ? null : "inicio")} />
       <Selector deporte="futbol" onElegir={onDeporte} />
 
+      <Suspense fallback={<div className="esqueletos" aria-hidden="true"><i /><i /><i /></div>}>
       {resultadoId ? (
         <ResultadoPage liga={parametro("liga")} evento={resultadoId} ligas={ligas} onVolver={volver} />
       ) : vivoId ? (
@@ -282,6 +288,8 @@ export default function App({ onDeporte }) {
           )}
         </>
       )}
+
+      </Suspense>
 
       <BoletoPanel boleto={boleto} abierto={boletoAbierto} setAbierto={setBoletoAbierto} />
       <InstalarApp />
