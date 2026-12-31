@@ -48,6 +48,7 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== self.location.origin) return; // escudos de ESPN y fuentes: los maneja el navegador
 
   if (url.pathname.startsWith("/api/")) {
+    if (url.pathname === "/api/ia") return; // cada consulta es nueva
     if (SIN_CACHE.some((p) => url.pathname.startsWith(p)) || SIN_CACHE_DEPORTES.test(url.pathname)) return; // siempre red
     e.respondWith(datos(request));
     return;

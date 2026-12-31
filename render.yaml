@@ -20,3 +20,8 @@ services:
         sync: false
       - key: UPSTASH_REDIS_REST_TOKEN
         sync: false
+      # Opcional: IA gratis para "Analizar con IA" (basta una): https://aistudio.google.com/apikey o https://console.groq.com/keys
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false

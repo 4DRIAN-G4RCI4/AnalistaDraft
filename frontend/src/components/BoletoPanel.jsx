@@ -3,6 +3,7 @@ import { analizarBoleto, probManual } from "../boleto";
 import { fecha, momio, pct } from "../format";
 import Puntos from "./Puntos";
 import Icono from "./Icono";
+import AnalisisIA from "./AnalisisIA";
 
 const numero = (v) => {
   const n = parseFloat(String(v).replace(",", "."));
@@ -168,6 +169,13 @@ export default function BoletoPanel({ boleto, abierto, setAbierto }) {
               <span aria-hidden="true">{verAnalisis ? "▴" : "▾"}</span>
             </button>
             {verAnalisis && <Puntos fuertes={a.fuertes} alertas={a.alertas} balance={a.balance} />}
+            <AnalisisIA
+              etiqueta={piernas.length > 1 ? "Analizar mi parlay con IA" : "Analizar mi selección con IA"}
+              titulo={piernas.length > 1 ? `Parlay de ${piernas.length} selecciones` : piernas[0].partido}
+              deporte="boleto"
+              selecciones={piernas.map((x) => ({ partido: x.manual ? "" : x.partido, mercado: x.mercado, prob: x.prob, cuota: x.cuota ?? null }))}
+              datos={[...a.alertas, `Probabilidad estimada de cobrar: ${pct(a.prob)}; cuota del boleto ${cuota.toFixed(2)}.`]}
+            />
           </>
         )}
 

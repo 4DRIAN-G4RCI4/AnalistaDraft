@@ -73,6 +73,17 @@ En todos los deportes con momios, la estadística sola predijo peor que las casa
 
 Sin calibrar: boxeo (no hay datos), el partido en vivo y Fórmula 1 contra momios.
 
+## Análisis con IA (opcional)
+
+El botón **Analizar con IA** (partidos, peleas, carreras y el boleto) manda los datos de la pantalla y los titulares recientes a un modelo gratuito. El modelo corre en el proveedor, así que no gasta memoria del servidor. No cambia ninguna probabilidad.
+
+Para activarlo, pon en Render → Environment una de estas claves (o las dos, la segunda queda de respaldo):
+
+- `GEMINI_API_KEY`: se crea gratis en https://aistudio.google.com/apikey
+- `GROQ_API_KEY`: se crea gratis en https://console.groq.com/keys
+
+Límites: 8 análisis por persona y 90 en total al día (`IA_LIMITE_VISITANTE`, `IA_LIMITE_DIA`). Sin clave, el botón copia el análisis para pegarlo en cualquier IA.
+
 ## Caché
 
 Memoria y disco siempre; Netlify guarda las respuestas 30–120 s; opcionalmente [Upstash](https://upstash.com) (`UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN`) para que sobreviva a los reinicios.

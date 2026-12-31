@@ -4,7 +4,8 @@ import { fecha, pct } from "../format";
 import AddButton from "../components/AddButton";
 import Icono from "../components/Icono";
 import Puntos from "../components/Puntos";
-import { Cargando, Falla, FilaMercado, Foto, Noticias, ParlaysDelPartido, Pestanas, Vacio, seleccion, useRecurso } from "./comunes";
+import { Cargando, Falla, FilaMercado, Foto, Noticias, ParlaysDelPartido, Pestanas, Vacio, seleccion, useRecurso, paraIA } from "./comunes";
+import AnalisisIA from "../components/AnalisisIA";
 
 const Volver = ({ onVolver, texto = "Volver a la carrera" }) => (
   <button type="button" className="volver link-btn" onClick={onVolver}><Icono nombre="flechaIzq" size={15} /> {texto}</button>
@@ -27,6 +28,7 @@ function Carrera({ c, boleto }) {
         )}
       </header>
       <Puntos fuertes={c.resumen.fuertes} alertas={c.resumen.alertas} balance={[]} />
+      <AnalisisIA {...paraIA(c, "Fórmula 1")} />
       {c.resultado?.length > 0 && (
         <section className="panel">
           <div className="panel-head"><h2>Resultado</h2></div>
