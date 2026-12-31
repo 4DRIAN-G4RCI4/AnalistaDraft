@@ -327,11 +327,16 @@ async function juegosDe(deporte, url) {
     const liga = url.searchParams.get('liga');
     if (!Object.hasOwn(LIGAS, liga)) return null;
     const a = JSON.parse((await analisisListo(liga, 7)).json);
-    return a.partidos.map(p => ({
-      id: p.id, liga, fecha: p.fecha, titulo: `${p.local.nombre} vs ${p.visita.nombre}`,
-      lados: [lado(p.local.nombre, p.probs.Local, p.mercado.Local?.cuota), lado(p.visita.nombre, p.probs.Visita, p.mercado.Visita?.cuota)],
-      empate: { prob: p.probs.Empate, dk: p.mercado.Empate?.cuota ?? null },
-    }));
+    return a.partidos.map(p => {
+      // Para hablar de valor se toma la probabilidad más baja entre el modelo y las casas: el ajuste
+      // de goles infla un par de puntos los empates y eso aparecía como valor que no existe.
+      const prob = m => Math.min(p.probs[m], p.mercado[m]?.prob ?? p.probs[m]);
+      return {
+        id: p.id, liga, fecha: p.fecha, titulo: `${p.local.nombre} vs ${p.visita.nombre}`,
+        lados: [lado(p.local.nombre, prob('Local'), p.mercado.Local?.cuota), lado(p.visita.nombre, prob('Visita'), p.mercado.Visita?.cuota)],
+        empate: { prob: prob('Empate'), dk: p.mercado.Empate?.cuota ?? null },
+      };
+    });
   }
   const circuito = url.searchParams.get('circuito') === 'wta' ? 'wta' : 'atp';
   const [codigo, datos] = await rutaDeportes(new URL(`http://x/api/${deporte}/partidos?circuito=${circuito}`));
