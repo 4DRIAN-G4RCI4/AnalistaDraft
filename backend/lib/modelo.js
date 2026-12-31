@@ -1,3 +1,4 @@
+import { probDeMomio } from './momios-jugadores.js';
 // Modelo Poisson: goles esperados por equipo -> probabilidades de cada mercado.
 
 const MAX_GOLES = 10;
@@ -227,7 +228,8 @@ const alMenos = (n, x) => { // P(Poisson(x) >= n)
 // Por jugador: anotar = su parte de tiros y goles del equipo × goles esperados del equipo;
 // tiros y tiros a puerta = su parte de los del equipo × los que se esperan del equipo en este partido.
 // esperado: { goles, tiros?, tirosPuerta? } del equipo.
-export function probGoleadores(equipo, esperado, titulares = null, max = 8) {
+// Si la casa publica momio del jugador, manda el momio corregido (predice mejor y está medido).
+export function probGoleadores(equipo, esperado, titulares = null, max = 8, momios = null) {
   const { jugadores = [], tirosEquipo = 0, golesEquipo = 0, tirosPuertaEquipo = 0 } = equipo ?? {};
   const golesEsperados = typeof esperado === 'number' ? esperado : esperado.goles;
   return jugadores
@@ -241,11 +243,28 @@ export function probGoleadores(equipo, esperado, titulares = null, max = 8) {
       const x = golesEsperados * parte;
       const tiros = esperado.tiros && tirosEquipo ? esperado.tiros * (j.tiros / tirosEquipo) * disponible : null;
       const puerta = esperado.tirosPuerta && tirosPuertaEquipo ? esperado.tirosPuerta * (j.tirosPuerta / tirosPuertaEquipo) * disponible : null;
+      const titular = titulares?.length ? titulares.includes(j.id) : null;
+      const m = momios?.get(j.id);
+      const deCasa = (clase, n) => probDeMomio(clase, m?.[clase]?.[n], titular);
+      // "n o más": manda el momio; en los escalones que la casa no publica, el cálculo propio se
+      // reduce en la misma proporción que el último que sí tiene momio
+      const escalera = (clase, ns, media) => {
+        let razon = 1, tope = 1;
+        return ns.map(n => {
+          const casa = deCasa(clase, n), propia = media != null ? alMenos(n, media) : null;
+          if (casa != null && propia > 0) razon = casa / propia;
+          const p = casa ?? (propia == null ? null : propia * Math.min(1, razon));
+          return p == null ? null : (tope = Math.min(tope, p));
+        });
+      };
+      const [tiros1, tiros2, tiros3] = escalera('tiros', [1, 2, 3], tiros);
+      const [puerta1, puerta2] = escalera('puerta', [1, 2], puerta);
+      const prob = deCasa('gol', 1) ?? 1 - Math.exp(-x);
       return {
-        ...j, titularConfirmado: titulares?.length ? titulares.includes(j.id) : null,
-        prob: 1 - Math.exp(-x), prob2: alMenos(2, x),
-        tirosEsperados: tiros, tiros1: tiros != null ? alMenos(1, tiros) : null, tiros2: tiros != null ? alMenos(2, tiros) : null, tiros3: tiros != null ? alMenos(3, tiros) : null,
-        puertaEsperados: puerta, puerta1: puerta != null ? alMenos(1, puerta) : null, puerta2: puerta != null ? alMenos(2, puerta) : null,
+        ...j, titularConfirmado: titular, conMomio: Boolean(m?.gol),
+        prob, prob2: alMenos(2, -Math.log(1 - prob)),
+        tirosEsperados: tiros, tiros1, tiros2, tiros3,
+        puertaEsperados: puerta, puerta1, puerta2,
       };
     })
     .sort((a, b) => b.prob - a.prob)
@@ -317,12 +336,20 @@ export function decimal(americano) {
   return a > 0 ? 1 + a / 100 : 1 + 100 / -a;
 }
 
-// Probabilidad implícita sin el margen de la casa (normaliza el grupo de cuotas)
+// Probabilidad implícita sin el margen de la casa. La comisión no se reparte pareja: las casas cargan
+// más a los resultados improbables. Método de "potencia": se busca k tal que la suma de (1/cuota)^k sea 1.
+// En 17,300 partidos predijo mejor que repartir en proporción (calibracion/futbol-factores.js).
 export function sinMargen(cuotas) {
   const inv = cuotas.map(c => (c ? 1 / c : null));
   if (inv.some(x => x === null)) return null;
-  const s = inv.reduce((a, b) => a + b, 0);
-  return inv.map(x => x / s);
+  let abajo = 0.5, arriba = 2;
+  for (let i = 0; i < 40; i++) {
+    const k = (abajo + arriba) / 2;
+    if (inv.reduce((t, x) => t + x ** k, 0) > 1) abajo = k; else arriba = k;
+  }
+  const p = inv.map(x => x ** ((abajo + arriba) / 2));
+  const suma = p.reduce((a, b) => a + b, 0);
+  return p.map(x => x / suma);
 }
 
 // partidos: [{ id, titulo, probs (final), modelo (solo estadística), mercado: { [nombreMercado]: { cuota, prob } } }]

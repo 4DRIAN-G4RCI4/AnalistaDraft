@@ -1,3 +1,4 @@
+import { probDeMomio } from './momios-jugadores.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { golesEsperados, mercados, decimal, sinMargen, armarParlays, seleccionSugerida } from './modelo.js';
@@ -262,3 +263,17 @@ test('parlays del partido: factible de 5 piernas compatibles y soñador de buen 
   assert.ok(sonador.cuotaJusta >= 3.0, 'El soñador debe pagar bien');
 });
 
+
+test('sin margen: la comisión pesa más en el resultado improbable', () => {
+  const cuotas = [1.25, 6, 11], p = sinMargen(cuotas);
+  const total = cuotas.reduce((t, c) => t + 1 / c, 0);
+  assert.ok(Math.abs(p.reduce((a, b) => a + b) - 1) < 1e-9);
+  assert.ok(p[0] > 1 / 1.25 / total && p[2] < 1 / 11 / total);
+});
+
+test('momios por jugador: se corrigen a la baja y ser titular cuenta', () => {
+  assert.ok(probDeMomio('tiros', 2) < 0.35);
+  assert.ok(probDeMomio('gol', 3, true) > probDeMomio('gol', 3, false));
+  assert.ok(probDeMomio('gol', 3) < 1 / 3);
+  assert.equal(probDeMomio('gol', null), null);
+});

@@ -2,7 +2,7 @@
 // marcador posible (conteo por equipo) y de ahí salen todos los mercados. El empate se resuelve en
 // tiempo extra / entradas extra, igual que lo liquidan las casas.
 import { distNB } from '../modelo.js';
-import { PESO_CASAS, acotar, probCasa, media5 } from './mate.js';
+import { PESO_CASAS, acotar, probCasa, media5, corregirSesgo } from './mate.js';
 
 const reparto = (cfg, media, fraccion = 1) => {
   const m = Math.max(media * fraccion, 0.01);
@@ -175,8 +175,8 @@ export function mercadosDeCasaGoles(cfg, partido, items = []) {
   const { local, visita } = partido.esperado;
   const equipos = { [partido.local.id]: [partido.local.corto, null, local], [partido.visita.id]: [partido.visita.corto, null, visita] };
   const out = [];
-  const par = (grupo, [n1, p1, c1], [n2, , c2]) => {
-    const p = acotar(PESO_CASAS * (probCasa(c1, c2) ?? p1) + (1 - PESO_CASAS) * p1, 0.005, 0.995);
+  const par = (grupo, [n1, p1, c1], [n2, , c2], ajuste) => {
+    const p = acotar(PESO_CASAS * (corregirSesgo(probCasa(c1, c2), ajuste) ?? p1) + (1 - PESO_CASAS) * p1, 0.005, 0.995);
     out.push({ grupo, mercado: n1, prob: p, cuota: c1 }, { grupo, mercado: n2, prob: 1 - p, cuota: c2 });
   };
   const de = tipo => items.filter(x => x.tipo === tipo && x.cuota);
@@ -196,7 +196,7 @@ export function mercadosDeCasaGoles(cfg, partido, items = []) {
     if (!mas || !menos) continue;
     const reparte = reparto(cfg, pts);
     const p = reparte.reduce((a, q, n) => (n > mas.linea ? a + q : a), 0);
-    par('Puntos por equipo (línea de la casa)', [`${nombre} más de ${mas.linea} ${cfg.unidad} (equipo)`, p, mas.cuota], [`${nombre} menos de ${mas.linea} ${cfg.unidad} (equipo)`, 1 - p, menos.cuota]);
+    par('Puntos por equipo (línea de la casa)', [`${nombre} más de ${mas.linea} ${cfg.unidad} (equipo)`, p, mas.cuota], [`${nombre} menos de ${mas.linea} ${cfg.unidad} (equipo)`, 1 - p, menos.cuota], cfg.sesgo?.equipo);
   }
   return out;
 }

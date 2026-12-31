@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 import { LIGAS, tabla, partidos, noticias, valorPlantilla, memo, limpiarDisco, enVivo, buscarPartido } from './lib/datos.js';
 import { golesEsperados, mercados, decimal, sinMargen, armarParlays, ajustarAMercado, combinarGoles, conteoEsperado, mercadosConteo, fraccion1T, mercadosTiempos, probGoleadores, mercadosVivo } from './lib/modelo.js';
+import { momiosJugadores } from './lib/momios-jugadores.js';
 import { previa, estadisticasEquipo, videosPartido, goleadoresLiga, CATEGORIAS } from './lib/stats.js';
 import { eventosLiga, buscarEvento, consenso } from './lib/cuotas.js';
 import { resumenPartido } from './lib/analisis.js';
@@ -89,6 +90,8 @@ async function analizarPartido(liga, p, { tbl, news, eventos, media }) {
     const tv = tbl.find(t => t.id === p.visita.id) ?? vacio;
     const [vl, vv] = await Promise.all([valorPlantilla(liga, p.local.nombre), valorPlantilla(liga, p.visita.nombre)]).catch(() => [null, null]);
     const extra = previaCompleta(liga, p); // en paralelo con el resto
+    // momios por jugador: las casas los publican pocos días antes (pesan ~1 MB por partido)
+    const porJugador = new Date(p.fecha) - Date.now() < 4 * 864e5 ? momiosJugadores(liga, p.id).catch(() => null) : null;
     const golesModelo = golesEsperados(tl, tv, media, vl?.valor, vv?.valor);
     const modelo = mercados(golesModelo.local, golesModelo.visita).probs;
 
@@ -117,9 +120,10 @@ async function analizarPartido(liga, p, { tbl, news, eventos, media }) {
       ...pr.extras,
     };
     const esperadoDe = lado => ({ goles: goles[lado], tiros: pr.extras.tiros?.esperado[lado], tirosPuerta: pr.extras.tirosPuerta?.esperado[lado] });
+    const momiosJ = await porJugador;
     const goleadores = {
-      local: probGoleadores(f?.local, esperadoDe('local'), titulares[p.local.id]),
-      visita: probGoleadores(f?.visita, esperadoDe('visita'), titulares[p.visita.id]),
+      local: probGoleadores(f?.local, esperadoDe('local'), titulares[p.local.id], 8, momiosJ),
+      visita: probGoleadores(f?.visita, esperadoDe('visita'), titulares[p.visita.id], 8, momiosJ),
     };
     if (f) for (const lado of ['local', 'visita']) delete f[lado].jugadores; // ya resumidos en goleadores
     const equipo = (e, t, v) => ({ ...e, pos: t.pos ?? null, pj: t.pj, gf: t.gf, gc: t.gc, valor: v?.valor ?? null });

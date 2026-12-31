@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { phi, phiInv, probMasConteo, probCasa } from './mate.js';
 import { DEPORTES, puntosMercado, puntosEstadistica, mercadosPartido, probVivo, partidoDe } from './equipos.js';
 import { agrupar, evaluarLinea, TIPOS, mejoresProps } from './props.js';
-import { juegoAlSaque, marcadoresSet, ajustarSaque, mercadosTenis, probPartido, calcularElo } from './tenis.js';
+import { juegoAlSaque, marcadoresSet, ajustarSaque, mercadosTenis, probPartido, calcularElo, ajustarTenis } from './tenis.js';
 import { ajustarPorEdad, metodos } from './ufc.js';
 
 const cerca = (a, b, tol = 0.01) => assert.ok(Math.abs(a - b) <= tol, `${a} no está cerca de ${b}`);
@@ -140,4 +140,15 @@ test('ufc: el más joven sube un poco y los métodos suman 1', () => {
   const m = metodos({}, {}, 0.6, 3);
   cerca(Object.values(m.a).reduce((x, y) => x + y) + Object.values(m.b).reduce((x, y) => x + y), 1, 1e-9);
   cerca(m.porAsalto.reduce((x, y) => x + y) + m.decision, 1, 1e-9);
+});
+
+test('tenis: la racha en la superficie y el historial mueven ATP; sin historia no se toca', () => {
+  const partido = (dia, gana, pierde) => ({ fecha: `2026-05-${String(dia).padStart(2, '0')}T12:00Z`, jugadores: [{ id: gana, gano: true }, { id: pierde, gano: false }] });
+  const hist = [1, 2, 3, 4, 5, 6].flatMap(d => [partido(d, 'a', 'x'), partido(d, 'y', 'b')]).concat(partido(10, 'a', 'b'));
+  const op = { fecha: '2026-05-20T12:00Z', superficie: 'Clay', superficieDe: () => 'Clay' };
+  const atp = ajustarTenis(0.5, hist, 'a', 'b', op);
+  assert.ok(atp.prob > 0.6);
+  assert.deepEqual(atp.factores.a, { ganados: 7, total: 7 });
+  cerca(ajustarTenis(0.5, hist, 'b', 'a', op).prob, 1 - atp.prob, 1e-9);
+  assert.equal(ajustarTenis(0.62, [], 'a', 'b', op).prob, 0.62);
 });

@@ -42,6 +42,13 @@ export function probMasConteo(media, dispersion, linea) {
   return distNB(media, k, max).reduce((a, p, n) => (n > linea ? a + p : a), 0);
 }
 
+// Corrige el sesgo medido de un momio: [a, b] -> logística(a + b * logit(p)). Sin ajuste, p tal cual.
+export function corregirSesgo(p, ajuste) {
+  if (!ajuste || p == null) return p;
+  const x = acotar(p, 0.004, 0.996);
+  return 1 / (1 + Math.exp(-(ajuste[0] + ajuste[1] * Math.log(x / (1 - x)))));
+}
+
 // Probabilidad de la primera opción sin el margen de la casa. Con un solo lado se quita ~7% de margen.
 export function probCasa(cuotaSi, cuotaNo) {
   if (cuotaSi > 1 && cuotaNo > 1) return (1 / cuotaSi) / (1 / cuotaSi + 1 / cuotaNo);
