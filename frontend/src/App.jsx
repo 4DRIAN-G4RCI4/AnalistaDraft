@@ -17,6 +17,7 @@ import Jugadores from "./components/Jugadores";
 import { nombreMercado } from "./mercados";
 import BoletoPanel from "./components/BoletoPanel";
 import { useBoleto } from "./hooks/useBoleto";
+import Selector from "./deportes/Selector";
 import { useAnalisis, useLigas } from "./hooks/useAnalisis";
 
 const DIAS = [3, 7, 14];
@@ -44,7 +45,7 @@ function ligaInicial() {
   }
 }
 
-export default function App() {
+export default function App({ onDeporte }) {
   const ligas = useLigas();
   const [liga, setLiga] = useState(ligaInicial);
   const [dias, setDias] = useState(7);
@@ -145,6 +146,7 @@ export default function App() {
   return (
     <div className="app">
       <NavBar enBoleto={boleto.piernas.length} base={partidoId || vista || vivoId || resultadoId ? "/" : ""} onBoleto={() => setBoletoAbierto(true)} onVista={abrirVista} />
+      <Selector deporte="futbol" onElegir={onDeporte} />
 
       {resultadoId ? (
         <ResultadoPage liga={parametro("liga")} evento={resultadoId} ligas={ligas} onVolver={volver} />

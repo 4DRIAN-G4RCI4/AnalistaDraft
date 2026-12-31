@@ -6,7 +6,7 @@
 // 2. El HTML guardado solo se sirve si su JS sigue existiendo. Si no, es mejor fallar con un
 //    error de red (que el navegador sabe mostrar) que pintar una página en blanco.
 
-const VERSION = "v2";
+const VERSION = "v3";
 const SHELL = `shell-${VERSION}`; // HTML, CSS, JS: cambian solo al publicar
 const DATOS = `datos-${VERSION}`; // respuestas de /api: copia de emergencia
 
@@ -14,6 +14,8 @@ const BASE = ["/", "/index.html", "/favicon.svg", "/icono-192.png", "/manifest.w
 
 // En vivo cambia cada minuto: una copia vieja confunde, así que no se guarda.
 const SIN_CACHE = ["/api/envivo", "/api/partido"];
+// Lo mismo para NBA, NFL y tenis: en vivo, partido abierto y respuestas "pendiente".
+const SIN_CACHE_DEPORTES = /^\/api\/(nba|nfl|tenis)\/(envivo|partido$|partidos|props)/;
 
 self.addEventListener("install", (e) => {
   e.waitUntil(
@@ -46,7 +48,7 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== self.location.origin) return; // escudos de ESPN y fuentes: los maneja el navegador
 
   if (url.pathname.startsWith("/api/")) {
-    if (SIN_CACHE.some((p) => url.pathname.startsWith(p))) return; // siempre red
+    if (SIN_CACHE.some((p) => url.pathname.startsWith(p)) || SIN_CACHE_DEPORTES.test(url.pathname)) return; // siempre red
     e.respondWith(datos(request));
     return;
   }
@@ -63,7 +65,7 @@ self.addEventListener("fetch", (e) => {
 async function datos(request) {
   try {
     const res = await fetch(request);
-    if (res.ok) (await caches.open(DATOS)).put(request, res.clone());
+    if (res.ok && res.status !== 202) (await caches.open(DATOS)).put(request, res.clone());
     return res;
   } catch {
     const guardada = await caches.match(request);

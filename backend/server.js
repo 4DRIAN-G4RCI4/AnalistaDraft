@@ -8,6 +8,7 @@ import { golesEsperados, mercados, decimal, sinMargen, armarParlays, ajustarAMer
 import { previa, estadisticasEquipo, videosPartido, goleadoresLiga, CATEGORIAS } from './lib/stats.js';
 import { eventosLiga, buscarEvento, consenso } from './lib/cuotas.js';
 import { resumenPartido } from './lib/analisis.js';
+import { rutaDeportes } from './lib/deportes/rutas.js';
 
 const PORT = Number(process.env.PORT) || 4000; // el frontend (Vite) hace proxy de /api a este puerto
 const HOST = process.env.HOST || '127.0.0.1'; // en producción (Render) HOST=0.0.0.0
@@ -337,6 +338,12 @@ http.createServer(async (req, res) => {
       if (liga !== HOY && !Object.hasOwn(LIGAS, liga)) return enviar(res, 400, { error: 'Liga inválida' });
       const dias = liga === HOY ? 1 : Math.min(Math.max(parseInt(url.searchParams.get('dias'), 10) || 7, 1), 14);
       return enviarAnalisis(req, res, await analisisListo(liga, dias));
+    }
+    if (/^\/api\/(nba|nfl|tenis)\//.test(url.pathname)) {
+      const [codigo, datos] = await rutaDeportes(url);
+      const json = JSON.stringify(datos);
+      if (codigo === 200 && /\bgzip\b/.test(req.headers['accept-encoding'] ?? '')) return enviarAnalisis(req, res, { json, gzip: zlib.gzipSync(json) });
+      return enviar(res, codigo, datos);
     }
     if (url.pathname.startsWith('/api/')) return enviar(res, 404, { error: 'No encontrado' });
     return estatico(res, url.pathname);

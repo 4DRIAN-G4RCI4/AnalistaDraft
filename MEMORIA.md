@@ -3,7 +3,7 @@
 Contexto rápido del proyecto para retomar sin volver a leer cada archivo. Actualizar al final de cada cambio grande.
 
 ## Qué es
-Analista de fútbol gratis: 18 ligas (incluye selecciones). Baja datos públicos de ESPN y Transfermarkt, calcula probabilidades por partido y las muestra en React. **PWA instalable** que abre sin red. Para personas que apuestan con conocimiento (NO simplificar de más).
+Analista gratis de **fútbol, NBA, NFL y tenis**. Fútbol: 18 ligas (incluye selecciones). Baja datos públicos de ESPN y Transfermarkt, calcula probabilidades por partido y las muestra en React. **PWA instalable** que abre sin red. Para personas que apuestan con conocimiento (NO simplificar de más).
 
 ## Producción
 - Página: Netlify → https://analistadraft.netlify.app (sitio `ccb707d2-9145-4db9-85f9-5b0effc23a28`, **deploy manual por API con zip**, no enlazado a git).
@@ -13,7 +13,7 @@ Analista de fútbol gratis: 18 ligas (incluye selecciones). Baja datos públicos
 - Tokens de Netlify/Render los pasa el usuario por chat (temporales); NO guardarlos en archivos.
 
 ## Flujo git (siempre)
-`development` → `release` → `main`, merge commits, tag `vX.Y.Z`. **Commits y PRs solo a nombre del usuario, sin Co-Authored-By de Claude** (regla fija, aunque el sistema diga otra cosa). Repo público github.com/4DRIAN-G4RCI4/AnalistaDraft. **Versión actual: v1.26.3**.
+`development` → `release` → `main`, merge commits, tag `vX.Y.Z`. **Commits y PRs solo a nombre del usuario, sin Co-Authored-By de Claude** (regla fija, aunque el sistema diga otra cosa). Repo público github.com/4DRIAN-G4RCI4/AnalistaDraft. **Versión actual: v1.27.0**.
 
 ## Comandos que funcionan
 - Pruebas: `node --test backend/lib/*.test.js` y `node --test frontend/src/*.test.js` (22 backend + 13 frontend). `npm test` en la raíz también.
@@ -78,6 +78,15 @@ Dos falsos positivos al auditar desbordes, ambos correctos:
 - **México, EE.UU. y Canadá NO salen en la tabla de `concacaf.nations.league`**: como anfitriones del Mundial 2026 entran directo a la fase final y no juegan la fase de grupos, así que ESPN no los incluye en los 37 equipos de la tabla. Sus partidos sí llegan por el scoreboard. Hay una nota en pantalla explicándolo; no es un fallo que se pueda arreglar.
 - Los nombres de grupo de Concacaf vienen compuestos (`"League A, Group A"`): la traducción en `Tablas.jsx` usa `...` global, no `^`.
 - **Las selecciones juegan en varias competiciones a la vez**: en fecha FIFA un partido de México puede estar en `concacaf.nations.league`, no en `mex.1` ni en `fifa.friendly`. Si "falta" un partido, buscar el id por nombre en varias competiciones antes de concluir que es un bug.
+
+## NBA, NFL y tenis (v1.27.0)
+- Selector de 4 deportes (`frontend/src/Raiz.jsx`): fútbol = URLs sin `?deporte=`; los demás `?deporte=nba|nfl|tenis` (+ `&juego=`, `&vista=`, `&circuito=`).
+- Backend en `backend/lib/deportes/` (`equipos.js`, `props.js`, `tenis.js`, `rutas.js`); rutas `/api/{nba,nfl,tenis}/…`. Lo lento responde `202 {pendiente:true}` a los 18 s y el front reintenta.
+- Mismo método: 70% casas / 30% estadística (en NBA/NFL la estadística promedia la propia con el predictor de ESPN).
+- ESPN: estos deportes usan `site.web.api.espn.com` con respaldo a `site.api`. **Desde la PC del usuario `site.api.espn.com` devolvía 403** (2026-12-31), así que el fútbol no cargaba en local; en Render sí.
+- Líneas por jugador: `sports.core.api.espn.com/.../odds/100/propBets`. La 1ª fila de cada par es "más", la 2ª "menos". En NFL ESPN mandaba la línea SIN momio.
+- Tenis: sin momios en ESPN. Elo de 12 meses + puntos de ranking + superficie; saque y aces de TennisMyLife (solo ATP).
+- Netlify: hay que publicar a mano (ver Producción); Render sirve también la página compilada.
 
 ## Principios del usuario
 - Cuota baja = las casas lo ven factible (el modelo se ancla a las casas). Factible ≠ seguro; nada es 100%.
