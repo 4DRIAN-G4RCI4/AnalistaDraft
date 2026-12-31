@@ -63,7 +63,7 @@ function Cabecera({ p }) {
 
 function Resumen({ p, boleto }) {
   const r = p.resumen;
-  const fuentes = [["Casas", p.fuentes.casas], ["Nuestra estadística", p.fuentes.propia], ["Predictor de ESPN", p.fuentes.espn]].filter((x) => x[1] != null);
+  const fuentes = [["Casas", p.fuentes.casas], ["Nuestra estadística", p.fuentes.propia], ["Predictor de ESPN", p.fuentes.espn], ["Mercado Kalshi", p.fuentes.kalshi]].filter((x) => x[1] != null);
   return (
     <>
       <div className="juego-columnas">
@@ -89,7 +89,7 @@ function Resumen({ p, boleto }) {
               </li>
             ))}
             <li className="final">
-              <span>Final (70% casas)</span>
+              <span>Final</span>
               <span className="prob-bar"><i style={{ width: `${p.ganador.local * 100}%` }} /></span>
               <b>{pct(p.ganador.local)}</b>
             </li>

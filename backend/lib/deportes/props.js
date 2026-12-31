@@ -175,7 +175,7 @@ export const historial = (deporte, id) => espn(`/common/v3/sports/${DEPORTES[dep
 // ---------- modelo ----------
 function probMas(dist, media, desv, linea) {
   if (dist === 'yardas') return 1 - phi((linea - media) / Math.max(desv, 0.35 * media, 3));
-  const dispersion = media > 0 ? Math.max((desv * desv) / media, 1.08) : 1.08;
+  const dispersion = media > 0 ? Math.max((0.9 * desv * desv) / media, 1.05) : 1.05;
   return probMasConteo(media, dispersion, linea);
 }
 
@@ -196,8 +196,9 @@ const combinar = (casa, propia) => {
   return Math.max(casa, 0.01) ** PESO_CASAS * Math.max(propia, 0.01) ** (1 - PESO_CASAS);
 };
 
-// Media ponderada: temporada, últimos 10 y últimos 5.
-const esperadoDe = v => (v.length ? 0.4 * promedio(v) + 0.35 * promedio(v.slice(0, 10)) + 0.25 * promedio(v.slice(0, 5)) : null);
+// Media ponderada: temporada, últimos 10 y últimos 5. Calibrado con ~10,000 casos de NBA y NHL
+// (calibracion/props.js): la temporada completa predice mejor que la racha reciente.
+const esperadoDe = v => (v.length ? 0.6 * promedio(v) + 0.28 * promedio(v.slice(0, 10)) + 0.12 * promedio(v.slice(0, 5)) : null);
 const aciertos = (v, linea, n) => {
   const x = v.slice(0, n);
   return [x.filter(y => y > linea).length, x.length];

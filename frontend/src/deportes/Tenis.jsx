@@ -71,7 +71,7 @@ export default function Tenis({ circuito, id, boleto, onVolver }) {
           setMomios(m1 && m2 ? [m1, m2] : null);
         }}
       >
-        <div className="panel-head"><h2>Momio de tu casa</h2><span className="panel-sub">pesa 70% en el cálculo</span></div>
+        <div className="panel-head"><h2>Momio de tu casa</h2><span className="panel-sub">se combina con el mercado</span></div>
         <div className="momio-casa-campos">
           {[a, b].map((j, i) => (
             <label key={j.id}>
@@ -79,7 +79,7 @@ export default function Tenis({ circuito, id, boleto, onVolver }) {
               <input inputMode="decimal" placeholder="Ej. 1.65" value={campos[i]} onChange={(e) => setCampos((c) => c.map((x, k) => (k === i ? e.target.value : x)))} />
             </label>
           ))}
-          <button type="submit" className="btn btn-secondary">{m1 && m2 ? "Recalcular" : "Usar solo estadística"}</button>
+          <button type="submit" className="btn btn-secondary">{m1 && m2 ? "Recalcular" : "Quitar mi momio"}</button>
         </div>
       </form>
 

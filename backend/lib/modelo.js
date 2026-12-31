@@ -27,13 +27,22 @@ export function golesEsperados(local, visita, media, valorL, valorV) {
 const LINEAS_TOTAL = [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5];
 const LINEAS_EQUIPO = [0.5, 1.5, 2.5];
 
+// Dixon-Coles: con goles independientes salen menos 0-0 y 1-1 de los que hay en la realidad.
+// Calibrado con 5,652 partidos (calibracion/futbol.js).
+const RHO = -0.15;
+const ajusteBajos = (l, v, gl, gv) => {
+  if (l > 1 || v > 1) return 1;
+  if (l === 0) return v === 0 ? 1 - gl * gv * RHO : 1 + gl * RHO;
+  return v === 0 ? 1 + gv * RHO : 1 - RHO;
+};
+
 export function mercados(gl, gv) {
   let total = 0, p1 = 0, px = 0, p2 = 0, ambos = 0;
   const goles = Array(2 * MAX_GOLES + 1).fill(0), golesL = Array(MAX_GOLES + 1).fill(0), golesV = Array(MAX_GOLES + 1).fill(0);
   let marcador = { l: 0, v: 0, p: 0 };
   for (let l = 0; l <= MAX_GOLES; l++) {
     for (let v = 0; v <= MAX_GOLES; v++) {
-      const p = pois(l, gl) * pois(v, gv);
+      const p = pois(l, gl) * pois(v, gv) * ajusteBajos(l, v, gl, gv);
       total += p;
       if (l > v) p1 += p; else if (l === v) px += p; else p2 += p;
       goles[l + v] += p; golesL[l] += p; golesV[v] += p;
@@ -64,7 +73,7 @@ export function mercados(gl, gv) {
 // ---------- corners, tarjetas y tiros ----------
 // Binomial negativa: como Poisson pero con más variación, porque corners, tarjetas y tiros varían
 // más que los goles. varianza = DISPERSION × media.
-const DISPERSION = { corners: 1.35, tarjetas: 1.3, tirosPuerta: 1.3, tiros: 1.5 };
+const DISPERSION = { corners: 1.3, tarjetas: 1.1, tirosPuerta: 1.03, tiros: 1.2 };
 const NOMBRE = { corners: 'corners', tarjetas: 'tarjetas', tirosPuerta: 'tiros a puerta', tiros: 'tiros' };
 const LINEAS_CONTEO = {
   corners: { total: [7.5, 8.5, 9.5, 10.5, 11.5], equipo: [2.5, 3.5, 4.5, 5.5, 6.5] },
@@ -85,13 +94,15 @@ const masDe = (d, linea) => d.reduce((a, p, k) => (k > linea ? a + p : a), 0);
 // Lo esperado de cada equipo: promedio entre lo que genera y lo que su rival suele conceder.
 // Valores típicos por equipo y partido en ligas top. Con solo 5 partidos una racha rara inflaba todo
 // (Tijuana concedió 8 corners y el modelo daba 12.5 corners esperados): se mezcla con lo típico.
-const TIPICO = { corners: 5, tarjetas: 2.2, tirosPuerta: 4, tiros: 12 };
-const PRIOR_PARTIDOS = 6;
+const TIPICO = { corners: 4.9, tarjetas: 2.05, tirosPuerta: 4.5, tiros: 12.8 };
+const PRIOR_PARTIDOS = { corners: 10, tarjetas: 6, tirosPuerta: 6, tiros: 3 };
+const VENTAJA_LOCAL = { corners: 0.12, tarjetas: 0, tirosPuerta: 0.12, tiros: 0.12 }; // el local genera más
 
 export function conteoEsperado(local, visita, cat) {
-  const suave = (v, n = 5) => (v * n + TIPICO[cat] * PRIOR_PARTIDOS) / (n + PRIOR_PARTIDOS);
+  const suave = (v, n = 5) => (v * n + TIPICO[cat] * PRIOR_PARTIDOS[cat]) / (n + PRIOR_PARTIDOS[cat]);
   const [l, v] = [local, visita].map(e => ({ favor: suave(e.favor[cat], e.n), contra: suave(e.contra[cat], e.n) }));
-  return { local: (l.favor + v.contra) / 2, visita: (v.favor + l.contra) / 2 };
+  const casa = VENTAJA_LOCAL[cat];
+  return { local: (l.favor + v.contra) / 2 * (1 + casa), visita: (v.favor + l.contra) / 2 * (1 - casa) };
 }
 
 export function mercadosConteo(cat, esperado) {
@@ -149,6 +160,12 @@ export function mercadosTiempos(gl, gv, f1) {
     }
   }
   for (const k of Object.keys(p)) p[k] /= total;
+  // el resultado final de "descanso/final" se cuadra con el 1X2 del partido (que corrige los marcadores bajos)
+  const completo = mercados(gl, gv).probs;
+  for (const f of R) {
+    const suma = R.reduce((a, h) => a + p[`Descanso/Final: ${h}/${f}`], 0);
+    for (const h of R) p[`Descanso/Final: ${h}/${f}`] *= completo[f] / suma;
+  }
   for (const t of ['1T', '2T']) for (const l of ['0.5', '1.5']) p[`Menos de ${l} goles en ${t}`] = 1 - (p[`Más de ${l} goles en ${t}`] ?? 0);
   return Object.fromEntries(ORDEN_TIEMPOS.map(k => [k, p[k] ?? 0])); // orden de lectura, no de cálculo
 }
@@ -174,7 +191,8 @@ export function mercadosVivo(gl, gv, golesL, golesV, jugado) {
   let suma = 0;
   for (let l = 0; l <= MAX_GOLES; l++) {
     for (let v = 0; v <= MAX_GOLES; v++) {
-      const x = L[l] * V[v];
+      // la corrección de marcadores bajos solo aplica si todavía van 0-0
+      const x = L[l] * V[v] * (golesL + golesV === 0 ? ajusteBajos(l, v, gl * f, gv * f) : 1);
       suma += x;
       const a = golesL + l, b = golesV + v;
       p[a > b ? 'Gana Local' : a < b ? 'Gana Visita' : 'Empate'] += x;
@@ -234,9 +252,9 @@ export function probGoleadores(equipo, esperado, titulares = null, max = 8) {
     .slice(0, max);
 }
 
-// Cuota baja = las casas lo ven probable. El mercado suele acertar más que un modelo de tabla,
-// así que pesa más al combinar.
-const PESO_CASAS = 0.7;
+// Cuota baja = las casas lo ven probable. En la calibración la estadística de tabla predijo bastante
+// peor que los momios (log loss 0.612 contra 0.595), así que las casas pesan 90%.
+const PESO_CASAS = 0.9;
 
 // Goles esperados que reproducen lo que pagan las casas (1X2 y/o over/under), anclados al modelo
 // para que con un solo mercado (p. ej. solo over/under) el ajuste no se dispare.
@@ -249,7 +267,7 @@ function probRapida(gl, gv) {
   const goles = Array(2 * MAX_GOLES + 1).fill(0);
   for (let l = 0; l <= MAX_GOLES; l++) {
     for (let v = 0; v <= MAX_GOLES; v++) {
-      const p = L[l] * V[v];
+      const p = L[l] * V[v] * ajusteBajos(l, v, gl, gv);
       total += p;
       if (l > v) p1 += p; else if (l === v) px += p;
       goles[l + v] += p;
@@ -286,7 +304,7 @@ export function ajustarAMercado(mercado, base) {
   return { local: mejor.gl, visita: mejor.gv };
 }
 
-// Promedio geométrico: 70% lo que dicen las casas, 30% la estadística.
+// Promedio geométrico: 90% lo que dicen las casas, 10% la estadística.
 export const combinarGoles = (modelo, casas) => ({
   local: casas.local ** PESO_CASAS * modelo.local ** (1 - PESO_CASAS),
   visita: casas.visita ** PESO_CASAS * modelo.visita ** (1 - PESO_CASAS),
