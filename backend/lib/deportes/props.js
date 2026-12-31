@@ -14,6 +14,11 @@ const TRIPLES = 'threePointFieldGoalsMade-threePointFieldGoalsAttempted';
 const GOLES = 'fieldGoalsMade-fieldGoalAttempts';
 const EXTRAS = 'extraPointsMade-extraPointAttempts';
 
+// béisbol: la ESPN da entradas lanzadas como "6.1" (6 entradas y 1 out)
+const outs = g => { const [e, f] = String(g.innings ?? '0').split('.'); return Number(e) * 3 + Number(f ?? 0); };
+const sencillos = g => num(g.hits) - num(g.doubles) - num(g.triples) - num(g.homeRuns);
+const bases = g => num(g.hits) + num(g.doubles) + 2 * num(g.triples) + 3 * num(g.homeRuns);
+
 // tipo -> [etiqueta, cómo se saca del partido, distribución]
 export const TIPOS = {
   nba: {
@@ -55,6 +60,31 @@ export const TIPOS = {
     'Anytime Touchdown Scorer': ['Anota touchdown', s('rushingTouchdowns', 'receivingTouchdowns'), 'si'],
     'Player to score 2 or more touchdowns': ['2+ touchdowns', g => (s('rushingTouchdowns', 'receivingTouchdowns')(g) >= 2 ? 1 : 0), 'si'],
   },
+  nhl: {
+    'Total Points': ['Puntos (gol + asistencia)', s('points')],
+    'Total Assists': ['Asistencias', s('assists')],
+    'Total Shots on Goal': ['Tiros a gol', s('shotsTotal')],
+    'Total Saves': ['Atajadas del portero', s('saves')],
+    'Anytime Goalscorer': ['Anota gol', s('goals'), 'si'],
+    'To Score 2+ Goals': ['2+ goles', g => (num(g.goals) >= 2 ? 1 : 0), 'si'],
+  },
+  mlb: {
+    'Total Hits': ['Hits', s('hits')],
+    'Total Bases': ['Bases totales', bases],
+    'Total RBIs': ['Carreras impulsadas', s('RBIs')],
+    'Total Runs Scored': ['Carreras anotadas', s('runs')],
+    'Total Hits + Runs + RBIs': ['Hits + carreras + impulsadas', s('hits', 'runs', 'RBIs')],
+    'Home Runs Milestones': ['Pega jonrón', s('homeRuns'), 'si'],
+    'Total Singles Hit': ['Sencillos', sencillos],
+    'Total Doubles Hit': ['Dobles', s('doubles')],
+    'Total Stolen Bases': ['Bases robadas', s('stolenBases')],
+    'Total Walks (Batter)': ['Bases por bolas', s('walks')],
+    'Total Strikeouts': ['Ponches del pitcher', s('strikeouts')],
+    'Total Outs Recorded': ['Outs del pitcher', outs],
+    'Total Hits Allowed': ['Hits permitidos', s('hits')],
+    'Earned Runs Allowed': ['Carreras limpias permitidas', s('earnedRuns')],
+    'Total Walks Allowed': ['Bases por bolas permitidas', s('walks')],
+  },
 };
 
 // Las líneas "X+ o más" se cuelgan de su estadística.
@@ -73,6 +103,26 @@ const ESCALERAS = {
   'Rushing Yards Milestones': 'Total Rushing Yards (incl. overtime)',
   'Receiving Yards Milestones': 'Total Receiving Yards (incl. overtime)',
   'Rushing + Receiving Yards Milestones': 'Total Rushing Plus Receiving Yards (incl. overtime)',
+  'Shots on Goal Milestones': 'Total Shots on Goal',
+  'Goalkeeper Saves Milestones': 'Total Saves',
+  'Hits Milestones': 'Total Hits',
+  'Strikeouts Thrown Milestones': 'Total Strikeouts',
+  'Total Bases Milestones': 'Total Bases',
+  'RBIs Milestones': 'Total RBIs',
+  'Runs Milestones': 'Total Runs Scored',
+  'Singles Milestones': 'Total Singles Hit',
+  'Doubles Milestones': 'Total Doubles Hit',
+  'Stolen Bases Milestones': 'Total Stolen Bases',
+  'Walks (Batter) Milestones': 'Total Walks (Batter)',
+  'Hits + Runs + RBIs Milestones': 'Total Hits + Runs + RBIs',
+};
+
+// figuras a mostrar cuando la casa aún no publica líneas
+const SIN_CASA = {
+  nba: ['Total Points', 'Total Rebounds', 'Total Assists', 'Total 3-Point Field Goals'],
+  nfl: ['Total Passing Yards (incl. overtime)', 'Total Rushing Yards (incl. overtime)', 'Total Receiving Yards (incl. overtime)'],
+  nhl: ['Total Points', 'Total Assists', 'Total Shots on Goal', 'Anytime Goalscorer'],
+  mlb: ['Total Hits', 'Total Bases', 'Total RBIs', 'Home Runs Milestones'],
 };
 
 const refId = (ref, que) => ref?.$ref?.match(new RegExp(`/${que}/(\\d+)`))?.[1] ?? null;
@@ -199,6 +249,7 @@ export function agrupar(deporte, items) {
     if (!x.jugador) continue;
     const tipo = ESCALERAS[x.tipo] ?? x.tipo;
     if (!tipos[tipo]) continue;
+    if (tipos[tipo][2] === 'si' && x.linea > 1) continue; // "anota / pega" es la línea de 1 o más
     const m = (((out[x.jugador] ??= {})[tipo] ??= { lados: [], escalera: [] }));
     if (ESCALERAS[x.tipo]) m.escalera.push(x);
     // DraftKings publica primero el "más" y después el "menos" de la misma línea
@@ -222,7 +273,7 @@ export async function propsPartido(deporte, partido) {
   // Si la casa aún no publica líneas, se muestran las figuras de cada equipo con líneas del modelo.
   const sinCasa = !Object.keys(grupos).length;
   if (sinCasa) {
-    const tipos = deporte === 'nba' ? ['Total Points', 'Total Rebounds', 'Total Assists', 'Total 3-Point Field Goals'] : ['Total Passing Yards (incl. overtime)', 'Total Rushing Yards (incl. overtime)', 'Total Receiving Yards (incl. overtime)'];
+    const tipos = SIN_CASA[deporte];
     for (const e of equipos) {
       for (const lider of e.lideres ?? []) {
         if (porId.has(lider.id)) grupos[lider.id] = Object.fromEntries(tipos.map(t => [t, { lados: [], escalera: [] }]));
@@ -245,7 +296,7 @@ export async function propsPartido(deporte, partido) {
     return { ...info, lesion, fuera: Boolean(lesion && FUERA.test(lesion)), mercados: lista };
   }));
 
-  const peso = j => j.mercados.find(m => m.tipo === 'Total Points' || /Yards/.test(m.tipo))?.linea ?? 0;
+  const peso = j => j.mercados.find(m => ['Total Shots on Goal', 'Total Points', 'Total Bases', 'Total Strikeouts'].includes(m.tipo) || /Yards/.test(m.tipo))?.linea ?? 0;
   return {
     sinLineas: sinCasa,
     jugadores: jugadores.filter(Boolean).sort((a, b) => peso(b) - peso(a)),

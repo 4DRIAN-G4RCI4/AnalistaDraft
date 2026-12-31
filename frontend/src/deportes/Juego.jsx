@@ -8,6 +8,8 @@ import Props, { MejoresProps } from "./Props";
 import { Cargando, Duelo, Falla, FilaMercado, Foto, Logo, Noticias, ParlaysDelPartido, Pestanas, useRecurso } from "./comunes";
 
 const signo = (x) => (x > 0 ? `+${x}` : `${x}`);
+const UNIDAD = { nhl: "goles", mlb: "carreras" };
+const esperado = (p, x) => (UNIDAD[p.deporte] ? x.toFixed(1) : Math.round(x));
 
 function Cabecera({ p }) {
   const jugando = p.estado !== "pre";
@@ -27,7 +29,7 @@ function Cabecera({ p }) {
           {jugando ? (
             <b className="juego-marcador">{p.visita.marcador} – {p.local.marcador}</b>
           ) : (
-            <b className="juego-marcador tenue">{Math.round(p.esperado.visita)} – {Math.round(p.esperado.local)}</b>
+            <b className="juego-marcador tenue">{esperado(p, p.esperado.visita)} – {esperado(p, p.esperado.local)}</b>
           )}
           <small className="muted">{jugando ? (p.estado === "in" ? "En vivo" : "Final") : "Marcador esperado"}</small>
         </div>
@@ -42,7 +44,19 @@ function Cabecera({ p }) {
           <div><dt>Ganador {p.local.abrev}</dt><dd>{p.momios.local ? momio(p.momios.local) : "—"}</dd></div>
         </dl>
       )}
-      {p.vivo && <p className="muted">Proyección en vivo: {p.vivo.totalProyectado} puntos en total.</p>}
+      {(p.visita.abridor || p.local.abridor) && (
+        <p className="muted">
+          {p.deporte === "nhl" ? "Porteros probables: " : "Abridores: "}
+          {[p.visita, p.local]
+            .map((e) => {
+              if (!e.abridor) return "por confirmar";
+              const datos = [e.abridor.record, e.abridor.era != null ? `ERA ${e.abridor.era}` : ""].filter(Boolean).join(", ");
+              return datos ? `${e.abridor.nombre} (${datos})` : e.abridor.nombre;
+            })
+            .join(" vs ")}
+        </p>
+      )}
+      {p.vivo && <p className="muted">Proyección en vivo: {p.vivo.totalProyectado} {UNIDAD[p.deporte] ?? "puntos"} en total.</p>}
     </header>
   );
 }
@@ -108,6 +122,8 @@ function Mercados({ p, boleto }) {
 const ESTADS = {
   avgPoints: "Puntos", avgRebounds: "Rebotes", avgAssists: "Asistencias", fieldGoalPct: "% de campo",
   threePointFieldGoalPct: "% de triples", freeThrowPct: "% de libres", threePointFieldGoalsMade: "Triples en la temporada",
+  avg: "Promedio de bateo", homeRuns: "Jonrones", runs: "Carreras", ERA: "ERA del equipo",
+  goals: "Goles", assists: "Asistencias totales", savePct: "% de atajadas",
 };
 
 function Equipos({ p }) {
@@ -115,8 +131,8 @@ function Equipos({ p }) {
   const [ta, tb] = [p.estadisticas.visita, p.estadisticas.local];
   const filas = [
     ["Récord", ta && `${ta.g}-${ta.p}`, tb && `${tb.g}-${tb.p}`],
-    ["Puntos a favor", ta?.pf.toFixed(1), tb?.pf.toFixed(1)],
-    ["Puntos en contra", ta?.pc.toFixed(1), tb?.pc.toFixed(1)],
+    [`${UNIDAD[p.deporte] ?? "puntos"} a favor`.replace(/^./, (c) => c.toUpperCase()), ta?.pf.toFixed(UNIDAD[p.deporte] ? 2 : 1), tb?.pf.toFixed(UNIDAD[p.deporte] ? 2 : 1)],
+    [`${UNIDAD[p.deporte] ?? "puntos"} en contra`.replace(/^./, (c) => c.toUpperCase()), ta?.pc.toFixed(UNIDAD[p.deporte] ? 2 : 1), tb?.pc.toFixed(UNIDAD[p.deporte] ? 2 : 1)],
     ["Racha", ta?.racha, tb?.racha],
     ["Posición en su conferencia", ta?.pos, tb?.pos],
     ...Object.entries(ESTADS).map(([k, nombre]) => [nombre, a.stats[k], b.stats[k]]),

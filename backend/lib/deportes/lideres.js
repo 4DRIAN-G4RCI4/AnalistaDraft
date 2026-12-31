@@ -10,6 +10,14 @@ const TABLAS = {
       ['offensive', 'avgThreePointFieldGoalsMade', '3PM'], ['offensive', 'threePointFieldGoalPct', '3P%'], ['offensive', 'fieldGoalPct', 'FG%'], ['offensive', 'freeThrowPct', 'FT%'],
       ['defensive', 'avgSteals', 'ROB'], ['defensive', 'avgBlocks', 'TAP'], ['general', 'doubleDouble', 'DD']]],
   ],
+  nhl: [
+    ['Temporada', null, [['general', 'games', 'PJ'], ['offensive', 'goals', 'G'], ['offensive', 'assists', 'A'], ['offensive', 'points', 'PTS'], ['general', 'plusMinus', '+/-'],
+      ['offensive', 'shotsTotal', 'TIROS'], ['offensive', 'shootingPct', 'TIRO%'], ['offensive', 'powerPlayGoals', 'GPP'], ['general', 'timeOnIcePerGame', 'MIN/J'], ['penalties', 'penaltyMinutes', 'CAST.']]],
+  ],
+  mlb: [
+    ['Bateo', 'batting', [['batting', 'gamesPlayed', 'PJ'], ['batting', 'atBats', 'TB'], ['batting', 'hits', 'H'], ['batting', 'avg', 'AVG'], ['batting', 'homeRuns', 'HR'], ['batting', 'RBIs', 'CI'], ['batting', 'runs', 'C'], ['batting', 'stolenBases', 'BR'], ['batting', 'OPS', 'OPS']]],
+    ['Pitcheo', 'pitching', [['pitching', 'gamesPlayed', 'PJ'], ['pitching', 'wins', 'G'], ['pitching', 'losses', 'P'], ['pitching', 'ERA', 'ERA'], ['pitching', 'innings', 'ENT'], ['pitching', 'strikeouts', 'K'], ['pitching', 'WHIP', 'WHIP'], ['pitching', 'saves', 'SV']]],
+  ],
   nfl: [
     ['Pase', 'offense:passing', [['general', 'gamesPlayed', 'PJ'], ['passing', 'completions', 'CMP'], ['passing', 'passingAttempts', 'INT.'], ['passing', 'passingYards', 'YDS'], ['passing', 'passingYardsPerGame', 'YDS/J'], ['passing', 'passingTouchdowns', 'TD'], ['passing', 'interceptions', 'INTC'], ['passing', 'QBRating', 'RTG']]],
     ['Carrera', 'offense:rushing', [['general', 'gamesPlayed', 'PJ'], ['rushing', 'rushingAttempts', 'ACA'], ['rushing', 'rushingYards', 'YDS'], ['rushing', 'rushingYardsPerGame', 'YDS/J'], ['rushing', 'rushingTouchdowns', 'TD'], ['rushing', 'longRushing', 'LARGA']]],

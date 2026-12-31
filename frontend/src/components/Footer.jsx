@@ -29,7 +29,7 @@ export default function Footer() {
           <h3>Fuentes</h3>
           <p className="footer-legal-text">
             Datos públicos y gratuitos: ESPN (partidos, estadísticas, noticias, momios DraftKings),
-            transfermarkt-datasets (plantillas), Sleeper (lesiones), TennisMyLife (saque) y cuotas de las casas. Las probabilidades son
+            transfermarkt-datasets (plantillas), Sleeper (lesiones), TennisMyLife (saque), Kalshi (mercado de boxeo y F1) y cuotas de las casas. Las probabilidades son
             estimaciones: nada es 100% seguro.
           </p>
         </div>

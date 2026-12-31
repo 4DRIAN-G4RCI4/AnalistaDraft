@@ -3,6 +3,8 @@
 import { memo } from '../datos.js';
 import { armarParlays } from '../modelo.js';
 import { espn } from './fuentes.js';
+import { modelarGoles, vivoGoles } from './goles.js';
+import { armarResumen } from './resumen.js';
 import { phi, phiInv, PESO_CASAS, acotar, media5, probCasa, dec, redondear } from './mate.js';
 
 export const DEPORTES = {
@@ -16,9 +18,32 @@ export const DEPORTES = {
     sdMargen: 13.2, sdTotal: 13.5, sdEquipo: 9.7, f1: 0.49, q1: 0.21, minutos: 60, porCuarto: 15,
     altSpread: [-7, -3, 0, 3, 7], altTotal: [-6, -3, 0, 3, 6], bandas: [[1, 3], [4, 7], [8, 14], [15, 99]],
   },
+  // marcador bajo: se modela marcador por marcador (ver goles.js)
+  nhl: {
+    nombre: 'Hockey (NHL)', ruta: 'hockey/nhl', modelo: 'goles', media: 3.05, localia: 0.2, prior: 10, dias: 2,
+    dispersion: 1.05, unidad: 'goles', extra: 'tiempo extra', minutos: 60, porCuarto: 20, f1: 0.31,
+    tramo: 'en el 1er periodo', tramoNombre: '1er periodo', tramoObjeto: 'el 1er periodo',
+    totalCasa: 'Total Goals', totalEquipoCasa: 'Team Total Goals (Excl OT)',
+    tramosCasa: [['1st Period', '1er periodo', 0.31], ['2nd Period', '2º periodo', 0.35], ['3rd Period', '3er periodo', 0.34]],
+  },
+  mlb: {
+    nombre: 'Béisbol (MLB)', ruta: 'baseball/mlb', modelo: 'goles', media: 4.45, localia: 0.15, prior: 20, dias: 3,
+    dispersion: 2.1, unidad: 'carreras', extra: 'entradas extra', f1: 0.56,
+    tramo: 'en las primeras 5 entradas', tramoNombre: 'Primeras 5 entradas', tramoObjeto: 'las primeras 5 entradas',
+    totalCasa: 'Total Runs', totalEquipoCasa: 'Team Total Runs',
+    tramosCasa: [['1st 5 Innings', 'primeras 5 entradas', 0.56]],
+  },
 };
 
 const fechaESPN = t => new Date(t).toISOString().slice(0, 10).replaceAll('-', '');
+// Abridor probable (béisbol) con su ERA y récord.
+const abridorDe = t => {
+  const x = t.probables?.[0];
+  if (!x?.athlete) return null;
+  const s = Object.fromEntries((x.statistics ?? []).map(e => [e.name, e.displayValue]));
+  const era = parseFloat(s.ERA);
+  return { id: x.athlete.id, nombre: x.athlete.displayName, foto: x.athlete.headshot ?? null, era: Number.isFinite(era) ? era : null, record: s.wins != null ? `${s.wins}-${s.losses}` : '' };
+};
 const color = c => (/^[0-9a-f]{6}$/i.test(c ?? '') ? `#${c}` : null);
 
 // ---------- normalizar el scoreboard ----------
@@ -50,6 +75,7 @@ export function partidoDe(ev) {
       id: t.team.id, nombre: t.team.displayName, corto: t.team.shortDisplayName ?? t.team.displayName, abrev: t.team.abbreviation,
       logo: t.team.logo ?? null, color: color(t.team.color),
       record: record('total'), recordCasa: record('home'), recordFuera: record('road'),
+      abridor: abridorDe(t),
       marcador: Number(t.score) || 0, periodos: (t.linescores ?? []).map(l => l.value),
       lideres: (t.leaders ?? []).map(l => {
         const x = l.leaders?.[0];
@@ -111,16 +137,22 @@ export const resumen = (deporte, id, ttl = 30 * 60e3) =>
 
 // ---------- tablas ----------
 export const tablas = deporte => memo(`dep-tabla:${deporte}`, 2 * 3600e3, async () => {
-  const j = await espn(`/v2/sports/${DEPORTES[deporte].ruta}/standings`, 2 * 3600e3);
+  const ruta = `/v2/sports/${DEPORTES[deporte].ruta}/standings`;
+  let j = await espn(ruta, 2 * 3600e3);
+  // en pretemporada la tabla nueva viene vacía: se usa la del año anterior
+  const vacia = !(j.children ?? []).some(c => (c.standings?.entries ?? []).some(e => e.stats.some(x => x.name === 'wins' && x.value > 0)));
+  if (vacia) j = await espn(`${ruta}?season=${new Date().getFullYear() - (new Date().getMonth() < 6 ? 1 : 0)}`, 24 * 3600e3);
   return (j.children ?? []).map(conf => {
     const entradas = conf.standings?.entries ?? (conf.children ?? []).flatMap(d => d.standings?.entries ?? []);
     const equipos = entradas.map(e => {
       const s = Object.fromEntries(e.stats.map(x => [x.name ?? x.type, x.value]));
       const texto = Object.fromEntries(e.stats.map(x => [x.name ?? x.type, x.displayValue ?? x.summary]));
-      const pj = (s.wins ?? 0) + (s.losses ?? 0) + (s.ties ?? 0);
+      const otl = s.otLosses ?? 0;
+      const pj = (s.wins ?? 0) + (s.losses ?? 0) + (s.ties ?? 0) + otl;
       return {
         id: e.team.id, nombre: e.team.displayName, abrev: e.team.abbreviation, logo: e.team.logos?.[0]?.href ?? null,
-        pj, g: s.wins ?? 0, p: s.losses ?? 0, e: s.ties ?? 0, pct: s.winPercent ?? 0,
+        pj, g: s.wins ?? 0, p: s.losses ?? 0, e: s.ties ?? 0, otl, pts: s.points ?? null,
+        pct: s.winPercent ?? (pj ? (s.points ?? 0) / (2 * pj) : 0),
         pf: s.avgPointsFor ?? (pj ? s.pointsFor / pj : 0), pc: s.avgPointsAgainst ?? (pj ? s.pointsAgainst / pj : 0),
         pos: s.playoffSeed ?? null, racha: texto.streak ?? '', ultimos10: texto['Last Ten Games'] ?? '',
         casa: texto.Home ?? '', fuera: texto.Road ?? '',
@@ -215,12 +247,12 @@ export function mercadosPartido(cfg, partido, margen, total) {
   return out;
 }
 
-const FUERA = /^(out|injured reserve|ir|doubtful|suspension|suspended)$/i;
+const FUERA = /^(out|injured reserve|ir|doubtful|suspension|suspended|\d+-day[- ]il|il\d*)$/i;
 const pct = p => `${Math.round(p * 100)}%`;
 
 // Lo que se muestra como "lo más recomendable" del partido, con su razón, y los parlays del mismo partido.
 export function analisisPartido(partido, mercadosLista, ctx) {
-  const { margen, total, tl, tv, lesiones } = ctx;
+  const { margen, total, tl, tv, lesiones, unidad = 'puntos' } = ctx;
   const L = partido.local, V = partido.visita;
   const fav = margen >= 0 ? L : V;
   const fuertes = [], alertas = [];
@@ -228,7 +260,7 @@ export function analisisPartido(partido, mercadosLista, ctx) {
     fuertes.push(`${L.nombre}: ${tl.g}-${tl.p}, anota ${tl.pf.toFixed(1)} y recibe ${tl.pc.toFixed(1)} por partido.`);
     fuertes.push(`${V.nombre}: ${tv.g}-${tv.p}, anota ${tv.pf.toFixed(1)} y recibe ${tv.pc.toFixed(1)} por partido.`);
   }
-  if (partido.momios) fuertes.push(`${partido.momios.casa} pone a ${fav.nombre} como favorito; el modelo espera ganar por ${Math.abs(margen).toFixed(1)} y ${total.toFixed(1)} puntos en total.`);
+  if (partido.momios) fuertes.push(`${partido.momios.casa} pone a ${fav.nombre} como favorito; el modelo espera ganar por ${Math.abs(margen).toFixed(1)} y ${total.toFixed(1)} ${unidad} en total.`);
   else alertas.push('Todavía no hay momios de casa: las probabilidades salen solo de la estadística.');
   for (const equipo of [L, V]) {
     const bajas = (lesiones?.find(x => x.equipo === equipo.id)?.lista ?? []).filter(j => FUERA.test(j.estado));
@@ -236,39 +268,12 @@ export function analisisPartido(partido, mercadosLista, ctx) {
   }
   const razonDe = x => {
     if (x.grupo === 'Ganador') return `Las casas y la estadística ven ${pct(x.prob)} para este resultado.`;
-    if (x.grupo === 'Puntos totales') return `Se esperan ${total.toFixed(1)} puntos en total.`;
+    if (x.grupo === 'Puntos totales' || x.grupo.startsWith('Total de')) return `Se esperan ${total.toFixed(1)} ${unidad} en total.`;
     if (x.grupo === 'Hándicap (spread)') return `Margen esperado: ${fav.nombre} por ${Math.abs(margen).toFixed(1)}.`;
-    return `Marcador esperado ${((total + margen) / 2).toFixed(0)}-${((total - margen) / 2).toFixed(0)}.`;
+    const d = unidad === 'puntos' ? 0 : 1;
+    return `Marcador esperado ${((total + margen) / 2).toFixed(d)}-${((total - margen) / 2).toFixed(d)}.`;
   };
-  const elegir = (min, max, n, filtro = () => true) => {
-    const grupos = new Set();
-    return mercadosLista.filter(x => x.prob >= min && x.prob <= max && filtro(x))
-      // primero lo que tiene momio real, luego lo más probable
-      .sort((a, b) => (b.cuota ? 1 : 0) - (a.cuota ? 1 : 0) || b.prob - a.prob)
-      .filter(x => !grupos.has(x.grupo) && grupos.add(x.grupo))
-      .slice(0, n)
-      .map(x => ({ mercado: x.mercado, nombre: x.mercado, prob: x.prob, cuota: x.cuota, grupo: x.grupo, razon: razonDe(x) }));
-  };
-  const lista = elegir(0.6, 0.85, 5);
-  const top = lista[0];
-  const nivel = !top ? 'baja' : top.cuota && top.prob >= 0.68 && alertas.length < 2 ? 'alta' : top.prob >= 0.62 ? 'media' : 'baja';
-  const horas = (new Date(partido.fecha) - Date.now()) / 3600e3;
-  const cuando = !partido.momios ? { momento: 'esperar', texto: 'Espera a que salgan los momios.' }
-    : horas > 26 ? { momento: 'esperar', texto: 'Falta más de un día: las líneas y las bajas todavía pueden cambiar.' }
-    : { momento: 'ahora', texto: 'Los momios y el reporte de lesiones ya están publicados.' };
-  const parlay = (nombre, descripcion, piernas) => (piernas.length >= 2 ? {
-    nombre, descripcion, piernas,
-    prob: piernas.reduce((a, x) => a * x.prob, 1),
-    cuotaCasa: piernas.every(x => x.cuota) ? piernas.reduce((a, x) => a * x.cuota, 1) : null,
-  } : null);
-  return {
-    nivel, cuando, fuertes, alertas,
-    destacadas: { lista },
-    parlays: [
-      parlay('Factible', 'De 2 a 3 selecciones probables de este partido.', elegir(0.64, 0.85, 3)),
-      parlay('Soñador', 'Más selecciones y más pago; falla mucho más seguido.', elegir(0.42, 0.66, 5)),
-    ].filter(Boolean),
-  };
+  return armarResumen(partido, mercadosLista, { fuertes, alertas, razonDe, hayMomios: Boolean(partido.momios) });
 }
 
 // Partido + todo su análisis.
@@ -276,32 +281,44 @@ export async function analizarPartido(deporte, partido, tabla) {
   const cfg = DEPORTES[deporte];
   const [res, mapa] = await Promise.all([resumen(deporte, partido.id).catch(() => null), tabla ?? porEquipo(deporte)]);
   const tl = mapa.get(partido.local.id), tv = mapa.get(partido.visita.id);
-  const propia = puntosEstadistica(cfg, tl, tv);
-  // Segunda opinión estadística: el predictor de ESPN (BPI/FPI), promediado con nuestro margen.
-  const predictor = res?.predictor > 0 ? res.predictor / 100 : null;
-  const estadistica = { total: propia.total, margen: predictor ? (propia.margen + cfg.sdMargen * phiInv(predictor)) / 2 : propia.margen };
   // en partidos ya jugados el scoreboard quita los momios: se usan los de cierre del resumen
   const momios = partido.momios ?? (res?.cierre ? { casa: 'Cierre', ...res.cierre } : null);
   const p = { ...partido, momios };
-  const casas = puntosMercado(cfg, momios);
-  const margen = mezclar(casas.margen, estadistica.margen);
-  const total = mezclar(casas.total, estadistica.total);
-  const lista = mercadosPartido(cfg, p, margen, total);
-  const analisis = analisisPartido(p, lista, { margen, total, tl, tv, lesiones: res?.lesiones });
+  const m = cfg.modelo === 'goles' ? modelarGoles(cfg, p, tl, tv) : modelarPuntos(cfg, p, tl, tv, res);
+  const { margen, total, lista } = m;
+  const analisis = analisisPartido(p, lista, { margen, total, tl, tv, lesiones: res?.lesiones, unidad: cfg.unidad });
   return {
     ...p, deporte, titulo: `${p.visita.nombre} @ ${p.local.nombre}`,
     esperado: { local: redondear((total + margen) / 2, 1), visita: redondear((total - margen) / 2, 1), margen: redondear(margen, 1), total: redondear(total, 1) },
-    ganador: { local: phi(margen / cfg.sdMargen), visita: phi(-margen / cfg.sdMargen) },
-    fuentes: { casas: casas.margen == null ? null : phi(casas.margen / cfg.sdMargen), propia: phi(propia.margen / cfg.sdMargen), espn: predictor },
+    ganador: m.ganador,
+    fuentes: m.fuentes,
     mercados: lista,
+    soloEstadistica: m.soloEstadistica,
     estadisticas: { local: tl ?? null, visita: tv ?? null },
     resumen: analisis,
     res,
   };
 }
 
+function modelarPuntos(cfg, p, tl, tv, res) {
+  const propia = puntosEstadistica(cfg, tl, tv);
+  // Segunda opinión estadística: el predictor de ESPN (BPI/FPI), promediado con nuestro margen.
+  const predictor = res?.predictor > 0 ? res.predictor / 100 : null;
+  const estadistica = { total: propia.total, margen: predictor ? (propia.margen + cfg.sdMargen * phiInv(predictor)) / 2 : propia.margen };
+  const casas = puntosMercado(cfg, p.momios);
+  const margen = mezclar(casas.margen, estadistica.margen);
+  const total = mezclar(casas.total, estadistica.total);
+  return {
+    margen, total,
+    ganador: { local: phi(margen / cfg.sdMargen), visita: phi(-margen / cfg.sdMargen) },
+    fuentes: { casas: casas.margen == null ? null : phi(casas.margen / cfg.sdMargen), propia: phi(propia.margen / cfg.sdMargen), espn: predictor },
+    lista: mercadosPartido(cfg, p, margen, total),
+    soloEstadistica: mercadosPartido(cfg, p, propia.margen, propia.total),
+  };
+}
+
 // Para la lista: sin lo pesado (todos los mercados, boxscore, videos).
-const compacto = ({ mercados: _m, res, ...p }) => ({ ...p, bajas: (res?.lesiones ?? []).reduce((a, t) => a + t.lista.filter(j => FUERA.test(j.estado)).length, 0) });
+const compacto = ({ mercados: _m, soloEstadistica: _s, res, ...p }) => ({ ...p, bajas: (res?.lesiones ?? []).reduce((a, t) => a + t.lista.filter(j => FUERA.test(j.estado)).length, 0) });
 
 export const lista = (deporte, dias) => memo(`dep-lista:${deporte}:${dias}`, 5 * 60e3, async () => {
   const [todos, mapa] = await Promise.all([marcadores(deporte, -1, dias), porEquipo(deporte)]);
@@ -311,10 +328,8 @@ export const lista = (deporte, dias) => memo(`dep-lista:${deporte}:${dias}`, 5 *
     const conMomio = a.mercados.filter(x => x.cuota);
     const probs = Object.fromEntries(conMomio.map(x => [x.mercado, x.prob]));
     const mercado = {}, modelo = {};
-    const propia = puntosEstadistica(DEPORTES[deporte], a.estadisticas.local, a.estadisticas.visita);
-    const soloEstadistica = mercadosPartido(DEPORTES[deporte], a, propia.margen, propia.total);
     for (const x of conMomio) {
-      const base = soloEstadistica.find(y => y.mercado === x.mercado);
+      const base = a.soloEstadistica.find(y => y.mercado === x.mercado);
       mercado[x.mercado] = { cuota: x.cuota, prob: 0.955 / x.cuota };
       modelo[x.mercado] = base?.prob ?? x.prob;
     }
@@ -322,7 +337,14 @@ export const lista = (deporte, dias) => memo(`dep-lista:${deporte}:${dias}`, 5 *
   });
   const parlays = armarParlays(paraParlay);
   const conFecha = pl => pl && { ...pl, piernas: pl.piernas.map(x => ({ ...x, fecha: analizados.find(a => a.id === x.partidoId)?.fecha })) };
+  // sin juegos a la vista (fuera de temporada o descanso): se avisa cuándo vuelven
+  let proximo = null;
+  if (!proximos.length) {
+    const s = await espn(`/site/v2/sports/${DEPORTES[deporte].ruta}/scoreboard`, 6 * 3600e3).catch(() => null);
+    proximo = (s?.events ?? []).map(e => e.date).filter(f => new Date(f) > Date.now()).sort()[0] ?? null;
+  }
   return {
+    proximo,
     deporte: DEPORTES[deporte].nombre, actualizado: new Date().toISOString(),
     partidos: analizados.map(compacto),
     parlays: { masProbable: conFecha(parlays.masProbable), conValor: conFecha(parlays.conValor) },
@@ -346,7 +368,8 @@ export const enVivo = deporte => memo(`dep-vivo:${deporte}`, 45e3, async () => {
   const mapa = await porEquipo(deporte);
   return Promise.all(vivos.map(async p => {
     const a = await analizarPartido(deporte, p, mapa);
-    return { ...compacto(a), vivo: probVivo(DEPORTES[deporte], p, a.esperado.margen, a.esperado.total) };
+    const cfg = DEPORTES[deporte];
+    return { ...compacto(a), vivo: (cfg.modelo === 'goles' ? vivoGoles : probVivo)(cfg, p, a.esperado.margen, a.esperado.total) };
   }));
 });
 

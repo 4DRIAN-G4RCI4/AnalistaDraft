@@ -6,7 +6,7 @@
 // 2. El HTML guardado solo se sirve si su JS sigue existiendo. Si no, es mejor fallar con un
 //    error de red (que el navegador sabe mostrar) que pintar una página en blanco.
 
-const VERSION = "v3";
+const VERSION = "v4";
 const SHELL = `shell-${VERSION}`; // HTML, CSS, JS: cambian solo al publicar
 const DATOS = `datos-${VERSION}`; // respuestas de /api: copia de emergencia
 
@@ -15,7 +15,7 @@ const BASE = ["/", "/index.html", "/favicon.svg", "/icono-192.png", "/manifest.w
 // En vivo cambia cada minuto: una copia vieja confunde, así que no se guarda.
 const SIN_CACHE = ["/api/envivo", "/api/partido"];
 // Lo mismo para NBA, NFL y tenis: en vivo, partido abierto y respuestas "pendiente".
-const SIN_CACHE_DEPORTES = /^\/api\/(nba|nfl|tenis)\/(envivo|partido$|partidos|props)/;
+const SIN_CACHE_DEPORTES = /^\/api\/(nba|nfl|tenis|nhl|mlb|ufc|boxeo|f1)\/(envivo|partido$|partidos|props)/;
 
 self.addEventListener("install", (e) => {
   e.waitUntil(

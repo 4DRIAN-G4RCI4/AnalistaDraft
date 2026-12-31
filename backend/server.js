@@ -339,7 +339,7 @@ http.createServer(async (req, res) => {
       const dias = liga === HOY ? 1 : Math.min(Math.max(parseInt(url.searchParams.get('dias'), 10) || 7, 1), 14);
       return enviarAnalisis(req, res, await analisisListo(liga, dias));
     }
-    if (/^\/api\/(nba|nfl|tenis)\//.test(url.pathname)) {
+    if (/^\/api\/(nba|nfl|tenis|nhl|mlb|ufc|boxeo|f1)\//.test(url.pathname)) {
       const [codigo, datos] = await rutaDeportes(url);
       const json = JSON.stringify(datos);
       if (codigo === 200 && /\bgzip\b/.test(req.headers['accept-encoding'] ?? '')) return enviarAnalisis(req, res, { json, gzip: zlib.gzipSync(json) });

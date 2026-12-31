@@ -2,9 +2,10 @@
 import { useEffect, useState } from "react";
 import App from "./App";
 import DeporteApp from "./deportes/DeporteApp";
+import { DEPORTES_UI } from "./deportes/Selector";
 import "./deportes/deportes.css";
 
-const VALIDOS = ["futbol", "nba", "nfl", "tenis"];
+const VALIDOS = DEPORTES_UI.map(([id]) => id);
 
 function deporteDeURL() {
   const d = new URLSearchParams(window.location.search).get("deporte");

@@ -1,8 +1,10 @@
 /* Selector de deporte y pantallas de NBA, NFL y tenis. Usa los mismos tokens de index.css. */
 
 .selector-deporte {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  position: relative;
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: thin;
   gap: var(--sp-1);
   padding: var(--sp-1);
   margin-block: var(--sp-4);
@@ -11,6 +13,7 @@
   border-radius: var(--radius-lg);
 }
 .selector-deporte button {
+  flex: 1 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -31,7 +34,7 @@
 .selector-deporte button.activo { background: var(--accent); color: #fff; }
 .sel-corto { display: none; }
 @media (max-width: 640px) {
-  .selector-deporte button { flex-direction: column; gap: 2px; font-size: 0.75rem; }
+  .selector-deporte button { flex-direction: column; gap: 2px; font-size: 0.75rem; min-width: 68px; }
   .sel-largo { display: none; }
   .sel-corto { display: inline; }
 }
@@ -178,3 +181,6 @@
 .link-plano:hover { text-decoration: underline; }
 th .link-plano { min-height: 32px; min-width: 32px; }
 th .link-plano.activo { color: var(--accent); }
+
+.calendario li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) 0; border-bottom: 1px solid var(--border-soft); }
+.calendario li > span { display: flex; flex-direction: column; min-width: 0; }
