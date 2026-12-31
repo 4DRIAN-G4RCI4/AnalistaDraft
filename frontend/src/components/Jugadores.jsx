@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { linkSeguro } from "../format";
+import { linkSeguro, chica } from "../format";
 import { pedir } from "../hooks/useAnalisis";
 import Icono from "./Icono";
 
@@ -23,11 +23,11 @@ function Retrato({ j }) {
   return (
     <span className="jug-retrato">
       {hayFoto ? (
-        <img className="jug-foto" src={j.foto} alt="" loading="lazy" onError={() => setFalla(true)} />
+        <img className="jug-foto" src={chica(j.foto, 64, false)} alt="" loading="lazy" onError={() => setFalla(true)} />
       ) : (
         <span className="jug-monograma" aria-hidden="true">{iniciales(j.nombre)}</span>
       )}
-      {linkSeguro(j.escudo) && <img className="jug-escudo-chico" src={j.escudo} alt="" width="17" height="17" loading="lazy" />}
+      {linkSeguro(j.escudo) && <img className="jug-escudo-chico" src={chica(j.escudo, 17)} alt="" width="17" height="17" loading="lazy" />}
     </span>
   );
 }

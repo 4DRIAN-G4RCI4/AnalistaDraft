@@ -2,6 +2,7 @@
 import { Suspense, useEffect, useState } from "react";
 import App from "./App";
 import perezoso from "./perezoso";
+import { useAlertas } from "./alertas";
 import { DEPORTES_UI } from "./deportes/Selector";
 import "./deportes/deportes.css";
 import "./md3.css";
@@ -42,6 +43,8 @@ export default function Raiz() {
     document.documentElement.dataset.deporte = deporte;
   }, [deporte]);
 
+  const aviso = useAlertas();
+
   function elegir(d) {
     window.history.pushState(null, "", d === "futbol" ? window.location.pathname : `?deporte=${d}`);
     try {
@@ -54,8 +57,11 @@ export default function Raiz() {
   }
 
   return (
+    <>
     <Suspense fallback={<div className="server-wake" role="status"><div className="server-wake-spinner" /></div>}>
       {deporte !== "futbol" ? <DeporteApp key={deporte} deporte={deporte} onDeporte={elegir} /> : <App onDeporte={elegir} />}
     </Suspense>
+    <div role="status" aria-live="polite">{aviso && <div className="aviso-app"><b>{aviso.titulo}</b>{aviso.cuerpo}</div>}</div>
+    </>
   );
 }

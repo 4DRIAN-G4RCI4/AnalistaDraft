@@ -1,7 +1,7 @@
 // Piezas compartidas por las pantallas de NBA, NFL y tenis.
 import { useCallback, useEffect, useState } from "react";
 import { pedir, guardar, leerGuardado } from "../hooks/useAnalisis";
-import { momio, pct } from "../format";
+import { momio, pct, chica } from "../format";
 import AddButton from "../components/AddButton";
 import Icono from "../components/Icono";
 
@@ -101,18 +101,18 @@ export function Foto({ src, nombre, size = 48, insignia }) {
   return (
     <span className="foto" style={{ width: size, height: size }}>
       {src && fallo !== src ? (
-        <img src={src} alt="" loading="lazy" onError={() => setFallo(src)} />
+        <img src={chica(src, size, false)} width={size} height={size} alt="" loading="lazy" onError={() => setFallo(src)} />
       ) : (
         <span className="foto-ph" style={{ fontSize: size * 0.34 }} aria-hidden="true">{iniciales(nombre)}</span>
       )}
-      {insignia && <img className="foto-insignia" src={insignia} alt="" loading="lazy" />}
+      {insignia && <img className="foto-insignia" src={chica(insignia, 24)} width="20" height="20" alt="" loading="lazy" />}
     </span>
   );
 }
 
 export function Logo({ src, nombre, size = 44 }) {
   return src ? (
-    <img className="logo-eq" src={src} alt="" width={size} height={size} loading="lazy" />
+    <img className="logo-eq" src={chica(src, size)} alt="" width={size} height={size} loading="lazy" />
   ) : (
     <span className="foto-ph logo-eq" style={{ width: size, height: size }} aria-hidden="true">{iniciales(nombre)}</span>
   );

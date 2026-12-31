@@ -503,3 +503,14 @@ export const pasadasTenis = circuito => memo(`tenis-pasadas:${circuito}`, 10 * 6
     }),
   };
 });
+
+export async function resultadoTenis(id, fecha) {
+  const f = dia(new Date(fecha));
+  for (const circuito of Object.keys(CIRCUITOS)) {
+    const p = (await scoreboard(circuito, f, 5 * 60e3)).find(x => x.id === id);
+    if (!p) continue;
+    const [a, b] = p.jugadores;
+    return { estado: p.estado, local: { nombre: a.nombre, sets: a.sets }, visita: { nombre: b.nombre, sets: b.sets }, ganador: a.gano ? 'local' : b.gano ? 'visita' : null, retiro: p.retiro };
+  }
+  return null;
+}

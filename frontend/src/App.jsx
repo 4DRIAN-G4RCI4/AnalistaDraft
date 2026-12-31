@@ -1,3 +1,4 @@
+import { LOCALE } from "./i18n/idioma.js";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import NavBar from "./components/NavBar";
 import Disclaimer from "./components/Disclaimer";
@@ -15,6 +16,9 @@ import Selector from "./deportes/Selector";
 import { useAnalisis, useLigas } from "./hooks/useAnalisis";
 import perezoso from "./perezoso";
 
+const Valor = perezoso(() => import("./components/Valor"));
+const ValorDestacado = perezoso(() => import("./components/Valor").then((m) => ({ default: m.ValorDestacado })));
+const MisApuestas = perezoso(() => import("./components/MisApuestas"));
 const PartidoPage = perezoso(() => import("./components/PartidoPage"));
 const Tablas = perezoso(() => import("./components/Tablas"));
 const VivoPage = perezoso(() => import("./components/VivoPage"));
@@ -158,6 +162,10 @@ export default function App({ onDeporte }) {
         <ResultadoPage liga={parametro("liga")} evento={resultadoId} ligas={ligas} onVolver={volver} />
       ) : vivoId ? (
         <VivoPage liga={parametro("liga")} evento={vivoId} ligas={ligas} boleto={boleto} onVolver={volver} />
+      ) : vista === "valor" ? (
+        <Valor deporte="futbol" ligas={ligas} ligaInicial={liga} boleto={boleto} onVolver={volver} />
+      ) : vista === "misapuestas" ? (
+        <MisApuestas onVolver={volver} />
       ) : vista === "pasadas" ? (
         <PasadasHoy ligas={ligas} onAbrir={abrirResultado} onVolver={volver} />
       ) : vista === "jugadores" ? (
@@ -202,6 +210,8 @@ export default function App({ onDeporte }) {
               ))}
             </div>
           </div>
+
+          {liga !== VIVO && <ValorDestacado deporte="futbol" liga={liga === HOY ? "eng.1" : liga} boleto={boleto} onVer={() => abrirVista("valor")} />}
 
           {liga === VIVO ? (
             <EnVivo liga={HOY} ligas={ligas} boleto={boleto} soloVivo onAbrir={abrirVivo} />
@@ -277,7 +287,7 @@ export default function App({ onDeporte }) {
               </div>
 
               <p className="updated">
-                Datos de las {new Date(data.actualizado).toLocaleTimeString("es-MX")} {actualizando ? "· actualizando…" : "(guardados en caché)"}{" "}
+                Datos de las {new Date(data.actualizado).toLocaleTimeString(LOCALE)} {actualizando ? "· actualizando…" : "(guardados en caché)"}{" "}
                 <button type="button" className="link-btn" onClick={refrescar}>
                   Actualizar
                 </button>
