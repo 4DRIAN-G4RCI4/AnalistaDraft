@@ -12,7 +12,7 @@ const dia = t => new Date(t).toISOString().slice(0, 10).replaceAll('-', '');
 export const normalizar = n => String(n ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z]+/g, ' ').trim();
 
 // ---------- datos ----------
-function compactarScoreboard(j) {
+export function compactarScoreboard(j) {
   const partidos = [];
   for (const e of j.events ?? []) {
     for (const g of e.groupings ?? []) {
@@ -319,6 +319,40 @@ export function mercadosTenis(a, b, prob, { sets, base, aces = null, cuotas = [n
   return { mercados: out, esperado: { juegos: redondear(juegos, 1), sets: redondear(media(r => r[0] + r[1]), 2) } };
 }
 
+// ---------- factores sobre la probabilidad base ----------
+// Probados uno por uno con 25,589 partidos ATP y solo 13 meses de historia, como la que ve la app
+// (calibracion/tenis-factores.js): racha en la superficie, actividad reciente, historial directo, parón
+// y que en partidos al mejor de 5 el favorito gana más. Bajan el error de 0.6329 a 0.6278.
+// En WTA esos pesos no servían (calibracion/tenis-wta.js, 13,553 partidos): solo aporta la actividad.
+const PESOS_TENIS = {
+  atp: { modelo: 0.691, formaSup: 0.677, actividad: 0.206, h2h: 0.331, favorito5: 0.421, paron: -0.178 },
+  wta: { modelo: 1, formaSup: 0, actividad: 0.3, h2h: 0, favorito5: 0, paron: 0 },
+};
+
+export function ajustarTenis(base, hist, aId, bId, { fecha, superficie: sup, superficieDe = () => null, sets = 3, circuito = 'atp' }) {
+  const w = PESOS_TENIS[circuito];
+  const hoy = new Date(fecha).getTime() / 864e5, dia_ = p => new Date(p.fecha).getTime() / 864e5;
+  const previos = hist.filter(p => dia_(p) < hoy && dia_(p) >= hoy - 395);
+  const de = id => previos.filter(p => p.jugadores.some(j => j.id === id)).sort((x, y) => y.fecha.localeCompare(x.fecha));
+  const gano = (p, id) => p.jugadores.find(j => j.id === id).gano;
+  const ha = de(aId), hb = de(bId);
+  const p0 = acotar(base, 0.02, 0.98), z = Math.log(p0 / (1 - p0));
+  if (ha.length < 5 || hb.length < 5) return { prob: base, factores: null };
+  const forma = (h, id) => {
+    const x = h.filter(p => superficieDe(p) === sup).slice(0, 12);
+    return { ganados: x.filter(p => gano(p, id)).length, total: x.length };
+  };
+  const tasa = f => (f.ganados + 1) / (f.total + 2);
+  const fa = forma(ha, aId), fb = forma(hb, bId);
+  const directos = ha.filter(p => p.jugadores.some(j => j.id === bId)).slice(0, 8);
+  const h2h = directos.reduce((t, p) => t + (gano(p, aId) ? 1 : -1), 0) / (directos.length + 2);
+  const actividad = (ha.filter(p => dia_(p) >= hoy - 60).length - hb.filter(p => dia_(p) >= hoy - 60).length) / 10;
+  const paron = h => Math.log(1 + Math.max(0, hoy - dia_(h[0])) / 30);
+  const x = { formaSup: tasa(fa) - tasa(fb), actividad, h2h, paron: paron(ha) - paron(hb) };
+  const total = (w.modelo + (sets === 5 ? w.favorito5 : 0)) * z + Object.entries(x).reduce((t, [k, v]) => t + w[k] * v, 0);
+  return { prob: acotar(1 / (1 + Math.exp(-total)), 0.02, 0.98), factores: { a: fa, b: fb }, x };
+}
+
 // ---------- análisis ----------
 const contexto = circuito => memo(`tenis-ctx:${circuito}`, 30 * 60e3, async () => {
   const [hist, rank, datos, kalshi] = await Promise.all([historico(circuito), ranking(circuito), circuito === 'atp' ? saque() : null, eventos(SERIES[circuito], { limite: 200 })]);
@@ -356,8 +390,9 @@ function analizarTenis(circuito, p, ctx, { detalle = false, momios = [null, null
   const propio = momios[0] > 1 && momios[1] > 1 ? probCasa(momios[0], momios[1]) : null;
   const kalshi = p.estado === 'pre' ? probEnLista(ctx.kalshi ?? [], a.nombre, b.nombre, p.fecha) : null;
   const casa = propio != null && kalshi != null ? (propio + kalshi) / 2 : propio ?? kalshi;
-  const prob = casa == null ? estadistica : PESO_CASAS * casa + (1 - PESO_CASAS) * estadistica;
   const sets = p.mayor && circuito === 'atp' && !/qualif/i.test(p.ronda) ? 5 : 3;
+  const ajuste = ajustarTenis(estadistica, ctx.hist, a.id, b.id, { fecha: p.fecha, superficie: sup, sets, circuito, superficieDe: x => superficie(x.torneo, x.fecha, ctx.datos?.torneos) });
+  const prob = casa == null ? ajuste.prob : PESO_CASAS * casa + (1 - PESO_CASAS) * ajuste.prob;
   const directos = ctx.hist.filter(x => x.jugadores.some(j => j.id === a.id) && x.jugadores.some(j => j.id === b.id));
   const h2h = { a: directos.filter(x => x.jugadores.find(j => j.id === a.id).gano).length, total: directos.length };
   const fav = prob >= 0.5 ? a : b, pfav = Math.max(prob, 1 - prob);
@@ -366,7 +401,7 @@ function analizarTenis(circuito, p, ctx, { detalle = false, momios = [null, null
     id: p.id, deporte: 'tenis', circuito, fecha: p.fecha, estado: p.estado, detalle: p.detalle,
     torneo: p.torneo, ronda: p.ronda, cancha: p.cancha, sede: p.sede, superficie: sup, sets,
     titulo: `${a.nombre} vs ${b.nombre}`, local: a, visita: b,
-    ganador: { local: prob, visita: 1 - prob }, h2h, fuentes: { kalshi, casa: propio, estadistica },
+    ganador: { local: prob, visita: 1 - prob }, h2h, fuentes: { kalshi, casa: propio, estadistica: ajuste.prob },
     marcador: p.jugadores.map(j => j.sets),
   };
   const fuertes = [];
@@ -375,6 +410,8 @@ function analizarTenis(circuito, p, ctx, { detalle = false, momios = [null, null
     fuertes.push(`${j.nombre}: ${j.ranking ? `#${j.ranking} del mundo` : 'fuera del top publicado'}, ${j.ganados}-${j.perdidos} en los últimos 12 meses.`);
   }
   if (h2h.total) fuertes.push(`Entre ellos en 12 meses: ${a.nombre} ${h2h.a} - ${h2h.total - h2h.a} ${b.nombre}.`);
+  const f = ajuste.factores;
+  if (f && f.a.total >= 3 && f.b.total >= 3) fuertes.push(`En esta superficie, últimos partidos: ${a.nombre} ${f.a.ganados} de ${f.a.total}, ${b.nombre} ${f.b.ganados} de ${f.b.total}.`);
   if (datosPocos) alertas.push('Pocos partidos registrados de alguno de los dos: la probabilidad es menos confiable.');
   if (kalshi != null) fuertes.push(`El mercado Kalshi da ${pct(kalshi)} a ${a.nombre}.`);
   if (casa == null) alertas.push('Sin mercado publicado: captura el momio de tu casa para que pese 95% en el cálculo.');
