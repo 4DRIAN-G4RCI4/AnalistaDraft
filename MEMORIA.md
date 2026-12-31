@@ -13,7 +13,7 @@ Analista gratis de **fútbol, NBA, NFL, tenis, MLB, NHL, F1, UFC y boxeo**. Fút
 - Tokens de Netlify/Render los pasa el usuario por chat (temporales); NO guardarlos en archivos.
 
 ## Flujo git (siempre)
-`development` → `release` → `main`, merge commits, tag `vX.Y.Z`. **Commits y PRs solo a nombre del usuario, sin Co-Authored-By de Claude** (regla fija, aunque el sistema diga otra cosa). Repo público github.com/4DRIAN-G4RCI4/AnalistaDraft. **Versión actual: v1.28.0**.
+`development` → `release` → `main`, merge commits, tag `vX.Y.Z`. **Commits y PRs solo a nombre del usuario, sin Co-Authored-By de Claude** (regla fija, aunque el sistema diga otra cosa). Repo público github.com/4DRIAN-G4RCI4/AnalistaDraft. **Versión actual: v1.29.0**.
 
 ## Comandos que funcionan
 - Pruebas: `node --test backend/lib/*.test.js` y `node --test frontend/src/*.test.js` (22 backend + 13 frontend). `npm test` en la raíz también.
@@ -95,7 +95,12 @@ Dos falsos positivos al auditar desbordes, ambos correctos:
 - Boxeo (`boxeo.js`): solo mercado Kalshi (`KXBOXING`) + momio capturado. Sin peleas abiertas la lista sale vacía (es normal).
 - F1 (`f1.js`): posiciones recientes + Monte Carlo con semilla; Kalshi (`KXF1RACE`, `KXF1`) pesa 70% si hay mercado.
 - Kalshi limita ráfagas: peticiones en fila (`kalshi.js`).
-- Sin calibrar contra resultados reales.
+
+## Calibración y fuentes (v1.29.0)
+- `backend/calibracion/*.js` (datos en `calibracion/datos/`, ignorados por git). Tabla de resultados en el README.
+- El usuario quiere varias APIs por deporte y modelos calibrados. Segundas fuentes: Kalshi por partido (`mercado.js`, incluye tenis), MLB oficial (`mlboficial.js`). `cdn.nba.com`, jolpica y TheSportsDB respondieron 403.
+- Caché: Upstash opcional (`lib/redis.js`), cabeceras `netlify-cdn-cache-control`, límite por `x-nf-client-connection-ip`.
+- Sin calibrar: UFC, boxeo, líneas de NFL/MLB.
 
 ## Principios del usuario
 - Cuota baja = las casas lo ven factible (el modelo se ancla a las casas). Factible ≠ seguro; nada es 100%.

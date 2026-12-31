@@ -5,30 +5,32 @@ import { armarParlays } from '../modelo.js';
 import { espn } from './fuentes.js';
 import { modelarGoles, vivoGoles } from './goles.js';
 import { armarResumen } from './resumen.js';
+import { probMercado } from './mercado.js';
+import { completarAbridores } from './mlboficial.js';
 import { phi, phiInv, PESO_CASAS, acotar, media5, probCasa, dec, redondear } from './mate.js';
 
 export const DEPORTES = {
   nba: {
     nombre: 'NBA', ruta: 'basketball/nba', media: 115, localia: 2.5, prior: 8, dias: 3,
-    sdMargen: 12.5, sdTotal: 18, sdEquipo: 11.5, f1: 0.505, q1: 0.255, minutos: 48, porCuarto: 12,
+    sdMargen: 13.5, sdTotal: 18, sdEquipo: 11.5, f1: 0.502, q1: 0.252, peso: 0.95, /* calibracion/espn.js */ minutos: 48, porCuarto: 12,
     altSpread: [-6, -3, 0, 3, 6], altTotal: [-10, -5, 0, 5, 10], bandas: [[1, 5], [6, 10], [11, 15], [16, 99]],
   },
   nfl: {
     nombre: 'Fútbol Americano (NFL)', ruta: 'football/nfl', media: 22.5, localia: 1.8, prior: 4, dias: 8,
-    sdMargen: 13.2, sdTotal: 13.5, sdEquipo: 9.7, f1: 0.49, q1: 0.21, minutos: 60, porCuarto: 15,
+    sdMargen: 12.5, sdTotal: 13, sdEquipo: 9.2, f1: 0.49, q1: 0.21, peso: 0.95, /* calibracion/nfl.js */ minutos: 60, porCuarto: 15,
     altSpread: [-7, -3, 0, 3, 7], altTotal: [-6, -3, 0, 3, 6], bandas: [[1, 3], [4, 7], [8, 14], [15, 99]],
   },
   // marcador bajo: se modela marcador por marcador (ver goles.js)
   nhl: {
-    nombre: 'Hockey (NHL)', ruta: 'hockey/nhl', modelo: 'goles', media: 3.05, localia: 0.2, prior: 10, dias: 2,
-    dispersion: 1.05, unidad: 'goles', extra: 'tiempo extra', minutos: 60, porCuarto: 20, f1: 0.31,
+    nombre: 'Hockey (NHL)', ruta: 'hockey/nhl', modelo: 'goles', media: 2.98, localia: 0.12, prior: 20, dias: 2, peso: 0.7, /* calibracion/espn.js */
+    dispersion: 1.02, unidad: 'goles', extra: 'tiempo extra', minutos: 60, porCuarto: 20, f1: 0.286,
     tramo: 'en el 1er periodo', tramoNombre: '1er periodo', tramoObjeto: 'el 1er periodo',
     totalCasa: 'Total Goals', totalEquipoCasa: 'Team Total Goals (Excl OT)',
-    tramosCasa: [['1st Period', '1er periodo', 0.31], ['2nd Period', '2º periodo', 0.35], ['3rd Period', '3er periodo', 0.34]],
+    tramosCasa: [['1st Period', '1er periodo', 0.286], ['2nd Period', '2º periodo', 0.36], ['3rd Period', '3er periodo', 0.354]],
   },
   mlb: {
-    nombre: 'Béisbol (MLB)', ruta: 'baseball/mlb', modelo: 'goles', media: 4.45, localia: 0.15, prior: 20, dias: 3,
-    dispersion: 2.1, unidad: 'carreras', extra: 'entradas extra', f1: 0.56,
+    nombre: 'Béisbol (MLB)', ruta: 'baseball/mlb', modelo: 'goles', media: 4.45, localia: 0.12, prior: 20, dias: 3, peso: 0.9, /* calibracion/espn.js */
+    dispersion: 2.6, unidad: 'carreras', extra: 'entradas extra', f1: 0.56,
     tramo: 'en las primeras 5 entradas', tramoNombre: 'Primeras 5 entradas', tramoObjeto: 'las primeras 5 entradas',
     totalCasa: 'Total Runs', totalEquipoCasa: 'Team Total Runs',
     tramosCasa: [['1st 5 Innings', 'primeras 5 entradas', 0.56]],
@@ -99,7 +101,8 @@ export async function marcadores(deporte, desde, hasta, ttl = 10 * 60e3) {
   for (let i = desde; i <= hasta; i++) fechas.push(fechaESPN(Date.now() + i * 864e5));
   const dias = await Promise.all(fechas.map(f => espn(`/site/v2/sports/${ruta}/scoreboard?dates=${f}&limit=100`, ttl)));
   const vistos = new Set();
-  return dias.flatMap(d => d.events ?? []).filter(e => !vistos.has(e.id) && vistos.add(e.id)).map(partidoDe);
+  const partidos = dias.flatMap(d => d.events ?? []).filter(e => !vistos.has(e.id) && vistos.add(e.id)).map(partidoDe);
+  return deporte === 'mlb' ? completarAbridores(partidos) : partidos;
 }
 
 // ---------- resumen de ESPN (lesiones, últimos 5, predictor, videos) ----------
@@ -191,7 +194,7 @@ export function puntosMercado(cfg, m) {
   };
 }
 
-const mezclar = (casas, modelo) => (casas == null ? modelo : PESO_CASAS * casas + (1 - PESO_CASAS) * modelo);
+const mezclar = (casas, modelo, peso = PESO_CASAS) => (casas == null ? modelo : peso * casas + (1 - peso) * modelo);
 
 const linea = x => (x > 0 ? `+${x}` : `${x}`);
 
@@ -284,7 +287,8 @@ export async function analizarPartido(deporte, partido, tabla) {
   // en partidos ya jugados el scoreboard quita los momios: se usan los de cierre del resumen
   const momios = partido.momios ?? (res?.cierre ? { casa: 'Cierre', ...res.cierre } : null);
   const p = { ...partido, momios };
-  const m = cfg.modelo === 'goles' ? modelarGoles(cfg, p, tl, tv) : modelarPuntos(cfg, p, tl, tv, res);
+  const kalshi = p.estado === 'pre' ? await probMercado(deporte, p.local.nombre, p.visita.nombre, p.fecha).catch(() => null) : null;
+  const m = cfg.modelo === 'goles' ? modelarGoles(cfg, p, tl, tv, kalshi) : modelarPuntos(cfg, p, tl, tv, res, kalshi);
   const { margen, total, lista } = m;
   const analisis = analisisPartido(p, lista, { margen, total, tl, tv, lesiones: res?.lesiones, unidad: cfg.unidad });
   return {
@@ -300,18 +304,21 @@ export async function analizarPartido(deporte, partido, tabla) {
   };
 }
 
-function modelarPuntos(cfg, p, tl, tv, res) {
+function modelarPuntos(cfg, p, tl, tv, res, kalshi) {
   const propia = puntosEstadistica(cfg, tl, tv);
   // Segunda opinión estadística: el predictor de ESPN (BPI/FPI), promediado con nuestro margen.
   const predictor = res?.predictor > 0 ? res.predictor / 100 : null;
   const estadistica = { total: propia.total, margen: predictor ? (propia.margen + cfg.sdMargen * phiInv(predictor)) / 2 : propia.margen };
   const casas = puntosMercado(cfg, p.momios);
-  const margen = mezclar(casas.margen, estadistica.margen);
-  const total = mezclar(casas.total, estadistica.total);
+  // segunda fuente de mercado: se promedia con las casas
+  const margenK = kalshi == null ? null : cfg.sdMargen * phiInv(kalshi);
+  if (margenK != null) casas.margen = casas.margen == null ? margenK : (casas.margen + margenK) / 2;
+  const margen = mezclar(casas.margen, estadistica.margen, cfg.peso);
+  const total = mezclar(casas.total, estadistica.total, cfg.peso);
   return {
     margen, total,
     ganador: { local: phi(margen / cfg.sdMargen), visita: phi(-margen / cfg.sdMargen) },
-    fuentes: { casas: casas.margen == null ? null : phi(casas.margen / cfg.sdMargen), propia: phi(propia.margen / cfg.sdMargen), espn: predictor },
+    fuentes: { casas: casas.margen == null ? null : phi(casas.margen / cfg.sdMargen), propia: phi(propia.margen / cfg.sdMargen), espn: predictor, kalshi },
     lista: mercadosPartido(cfg, p, margen, total),
     soloEstadistica: mercadosPartido(cfg, p, propia.margen, propia.total),
   };

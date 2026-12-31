@@ -1,9 +1,11 @@
 // UFC: cartelera y momios DraftKings de ESPN; estadísticas de cada peleador (golpeo, derribos, récord).
-// Mismo método que en los demás: 70% lo que pagan las casas, 30% la estadística.
+// 85% mercado (casas y Kalshi) y 15% estadística. Este peso NO está calibrado con UFC: las estadísticas
+// de ESPN ya incluyen la pelea que se quisiera predecir; se usa lo visto en los demás deportes.
 import { memo } from '../datos.js';
 import { espn, core } from './fuentes.js';
 import { armarResumen, parlayLista } from './resumen.js';
-import { PESO_CASAS, acotar, probCasa, dec, redondear } from './mate.js';
+import { probMercado } from './mercado.js';
+import { acotar, probCasa, dec, redondear } from './mate.js';
 
 const RUTA = '/site/v2/sports/mma/ufc';
 const foto = id => `https://a.espncdn.com/i/headshots/mma/players/full/${id}.png`;
@@ -105,9 +107,11 @@ export async function analizarPelea(evento, pelea) {
   const [a, b] = pelea.lados;
   const [odds, pa, pb] = await Promise.all([momiosPelea(evento.id, pelea.id), perfil(a.id), perfil(b.id)]);
   const momios = { a: odds.porId[a.id] ?? null, b: odds.porId[b.id] ?? null };
-  const casas = momios.a && momios.b ? probCasa(momios.a, momios.b) : null;
+  const dk = momios.a && momios.b ? probCasa(momios.a, momios.b) : null;
+  const kalshi = pelea.estado === 'pre' ? await probMercado('ufc', a.nombre, b.nombre, pelea.fecha).catch(() => null) : null;
+  const casas = dk != null && kalshi != null ? (dk + kalshi) / 2 : dk ?? kalshi;
   const propia = probEstadistica(pa, pb);
-  const pA = casas == null ? propia : PESO_CASAS * casas + (1 - PESO_CASAS) * propia;
+  const pA = casas == null ? propia : 0.85 * casas + 0.15 * propia;
   const met = metodos(pa, pb, pA, pelea.asaltos);
   const lista = mercadosPelea(a, b, pA, met, momios);
   const lado = (l, p) => ({ ...l, foto: foto(l.id), perfil: p });
@@ -117,8 +121,8 @@ export async function analizarPelea(evento, pelea) {
     torneo: evento.nombre, ronda: `${pelea.peso} · ${pelea.asaltos} asaltos`, estadio: pelea.sede,
     local: lado(a, pa), visita: lado(b, pb),
     ganador: { local: pA, visita: 1 - pA },
-    momios: casas == null ? null : { casa: odds.casa, local: momios.a, visita: momios.b },
-    fuentes: { casas, propia },
+    momios: dk == null ? null : { casa: odds.casa, local: momios.a, visita: momios.b },
+    fuentes: { casas, propia, kalshi },
   };
   const fav = pA >= 0.5 ? a : b;
   const fuertes = [a, b].map((l, i) => {

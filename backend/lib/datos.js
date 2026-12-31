@@ -1,5 +1,6 @@
 // Fuentes gratuitas sin API key: ESPN (partidos, tabla, momios DraftKings, noticias) y
 // transfermarkt-datasets (valor de mercado de jugadores, actualizado semanalmente).
+import * as redis from './redis.js';
 import zlib from 'node:zlib';
 import { mkdir, readFile, writeFile, stat, readdir, rm } from 'node:fs/promises';
 import { promisify } from 'node:util';
@@ -107,6 +108,9 @@ export async function json(url, ttl, nombre = url.replace(/^https:\/\/[^/]+\//, 
   const archivo = new URL(nombre.replace(/[^a-z0-9.]+/gi, '_') + '.json', dir);
   const edad = await stat(archivo).then(s => Date.now() - s.mtimeMs, () => Infinity);
   if (edad < ttl) return JSON.parse(await readFile(archivo, 'utf8'));
+  // caché permanente (opcional): tras un reinicio el disco está vacío pero Redis conserva lo descargado
+  const guardado = await redis.leer(nombre);
+  if (guardado && Date.now() - guardado.t < ttl) return guardado.v;
   try {
     let r;
     // ESPN responde 403/429 a ráfagas de consultas y luego vuelve a responder: se reintenta con espera
@@ -121,8 +125,13 @@ export async function json(url, ttl, nombre = url.replace(/^https:\/\/[^/]+\//, 
     const j = transformar(await r.json());
     await mkdir(dir, { recursive: true });
     await writeFile(archivo, JSON.stringify(j));
+    redis.guardar(nombre, j, ttl);
     return j;
   } catch (e) {
+    if (edad === Infinity && guardado) {
+      console.warn(`Falló ${nombre}, uso la copia de Redis`);
+      return guardado.v;
+    }
     if (edad === Infinity) throw new Error(`No se pudo obtener ${nombre}: ${e.name === 'TimeoutError' ? 'tiempo agotado' : e.message.replaceAll(url, nombre)}`);
     console.warn(`Falló ${nombre}, uso caché vieja`);
     return JSON.parse(await readFile(archivo, 'utf8'));

@@ -129,18 +129,26 @@ export function mercadosGoles(cfg, partido, local, visita) {
   return out;
 }
 
-// Todo lo que necesita el partido a partir de casas (70%) y estadística (30%).
-export function modelarGoles(cfg, partido, tl, tv) {
+// Todo lo que necesita el partido a partir de casas y estadística (peso calibrado por deporte).
+export function modelarGoles(cfg, partido, tl, tv, kalshi = null) {
   const propio = esperadoEstadistica(cfg, partido, tl, tv);
-  const casas = esperadoMercado(cfg, partido.momios, propio);
-  const mezclar = k => (casas ? PESO_CASAS * casas[k] + (1 - PESO_CASAS) * propio[k] : propio[k]);
+  // segunda fuente de mercado: el ganador se promedia entre la casa y Kalshi
+  let momios = partido.momios;
+  if (kalshi != null) {
+    const casa = momios?.local && momios?.visita ? probCasa(momios.local, momios.visita) : null;
+    const p = casa == null ? kalshi : (casa + kalshi) / 2;
+    momios = { ...momios, local: 1 / p, visita: 1 / (1 - p) };
+  }
+  const casas = esperadoMercado(cfg, momios, propio);
+  const peso = cfg.peso ?? PESO_CASAS;
+  const mezclar = k => (casas ? peso * casas[k] + (1 - peso) * propio[k] : propio[k]);
   const local = mezclar('local'), visita = mezclar('visita');
   const gana = e => (e ? sumar(marcadoresPosibles(cfg, e.local, e.visita), (h, a) => h > a) : null);
   const p = gana({ local, visita });
   return {
     margen: local - visita, total: local + visita,
     ganador: { local: p, visita: 1 - p },
-    fuentes: { casas: gana(casas), propia: gana(propio), espn: null },
+    fuentes: { casas: gana(casas), propia: gana(propio), espn: null, kalshi },
     lista: mercadosGoles(cfg, partido, local, visita),
     soloEstadistica: mercadosGoles(cfg, partido, propio.local, propio.visita),
   };

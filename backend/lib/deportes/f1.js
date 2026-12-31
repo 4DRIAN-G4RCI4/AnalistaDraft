@@ -45,12 +45,13 @@ const tablasF1 = () => espn('/v2/sports/racing/f1/standings', 6 * 3600e3, j => (
 })));
 
 // Posición media ponderada de las últimas carreras (cuanto más reciente, más pesa).
+// Constantes calibradas con 93 carreras 2023-2026 (calibracion/f1.js).
 export function fuerzas(carreras) {
   const recientes = [...carreras].reverse().slice(0, 22);
   const activos = new Set(recientes.slice(0, 5).flatMap(c => c.resultado.map(p => p.id)));
   const out = new Map();
   recientes.forEach((c, i) => {
-    const peso = 0.5 ** (i / 8);
+    const peso = 0.5 ** (i / 5);
     for (const p of c.resultado) {
       if (!activos.has(p.id)) continue;
       const x = out.get(p.id) ?? { id: p.id, nombre: p.nombre, bandera: p.bandera, suma: 0, peso: 0, forma: [] };
@@ -78,14 +79,14 @@ function azar(semilla) {
 export function simular(pilotos, { vueltas = 20000, semilla = 1, parrilla = new Map() } = {}) {
   const rnd = azar(semilla);
   const n = pilotos.length;
-  const fuerza = pilotos.map(p => -(parrilla.has(p.id) ? 0.55 * p.media + 0.45 * parrilla.get(p.id) : p.media) / 2.8);
+  const fuerza = pilotos.map(p => -(parrilla.has(p.id) ? 0.55 * p.media + 0.45 * parrilla.get(p.id) : p.media) / 1.6);
   const c = pilotos.map(() => ({ gana: 0, podio: 0, top6: 0, top10: 0 }));
   const delante = pilotos.map(() => new Array(n).fill(0));
   const nota = new Array(n), lugar = new Array(n);
   for (let v = 0; v < vueltas; v++) {
     for (let i = 0; i < n; i++) {
       const u = Math.max(rnd(), 1e-12);
-      nota[i] = rnd() < 0.1 ? -100 - u : fuerza[i] - Math.log(-Math.log(u)); // 10% de abandono
+      nota[i] = rnd() < 0.14 ? -100 - u : fuerza[i] - Math.log(-Math.log(u)); // 14% de abandono
     }
     const orden = [...nota.keys()].sort((a, b) => nota[b] - nota[a]);
     orden.forEach((i, pos) => {

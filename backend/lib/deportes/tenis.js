@@ -3,6 +3,8 @@
 // se combina 70/30 como en los demás deportes.
 import { memo } from '../datos.js';
 import { espn, partidosTML } from './fuentes.js';
+import { eventos } from './kalshi.js';
+import { SERIES, probEnLista } from './mercado.js';
 import { PESO_CASAS, acotar, probCasa, probMasConteo, redondear } from './mate.js';
 
 export const CIRCUITOS = { atp: 'mens-singles', wta: 'womens-singles' };
@@ -114,23 +116,29 @@ export function superficie(torneo, fecha, torneos) {
 }
 
 // ---------- fuerza de cada jugador ----------
-export function calcularElo(partidos) {
+// Constantes calibradas con 11,427 partidos (calibracion/tenis.js).
+export function calcularElo(partidos, superficieDe = () => null) {
   const elo = new Map();
   const de = id => {
-    if (!elo.has(id)) elo.set(id, { r: 1500, n: 0, g: 0 });
+    if (!elo.has(id)) elo.set(id, { r: 1500, n: 0, g: 0, s: {} });
     return elo.get(id);
   };
-  for (const p of partidos) {
-    const [a, b] = p.jugadores;
-    const x = de(a.id), y = de(b.id);
+  // los jugadores nuevos se mueven más rápido; los torneos grandes pesan un poco más
+  const actualizar = (x, y, real, mayor) => {
     const esperado = 1 / (1 + 10 ** ((y.r - x.r) / 400));
-    const real = a.gano ? 1 : 0;
-    // los jugadores nuevos se mueven más rápido; los torneos grandes pesan un poco más
-    const k = n => (p.mayor ? 1.15 : 1) * (240 / (n + 5) ** 0.4);
+    const k = n => (mayor ? 1.15 : 1) * (150 / (n + 5) ** 0.5);
     x.r += k(x.n) * (real - esperado);
     y.r -= k(y.n) * (real - esperado);
     x.n++; y.n++;
+  };
+  for (const p of partidos) {
+    const [a, b] = p.jugadores;
+    const x = de(a.id), y = de(b.id), real = a.gano ? 1 : 0;
+    actualizar(x, y, real, p.mayor);
     x.g += real; y.g += 1 - real;
+    // un segundo Elo por superficie: pesa mucho quién es bueno en arcilla, pasto o cancha dura
+    const sup = superficieDe(p);
+    if (sup) actualizar((x.s[sup] ??= { r: 1500, n: 0 }), (y.s[sup] ??= { r: 1500, n: 0 }), real, p.mayor);
   }
   return elo;
 }
@@ -143,13 +151,10 @@ export function probPartido({ eloA, eloB, puntosA, puntosB, supA, supB }) {
   if (eloA?.n >= 5 && eloB?.n >= 5) partes.push([1 / (1 + 10 ** ((eloB.r - eloA.r) / 400)), 0.5]);
   if (puntosA > 0 || puntosB > 0) {
     // quien no está en el ranking publicado vale como el último de la lista
-    const [a, b] = [puntosA || 250, puntosB || 250].map(x => x ** 0.85);
-    partes.push([a / (a + b), 0.35]);
+    const [a, b] = [puntosA || 250, puntosB || 250];
+    partes.push([a / (a + b), 0.25]);
   }
-  if (supA?.n >= 8 && supB?.n >= 8) {
-    const [a, b] = [supA, supB].map(s => (s.g + 3) / (s.n + 6));
-    partes.push([logistica(logit(a) - logit(b)), 0.15]);
-  }
+  if (supA?.n >= 8 && supB?.n >= 8) partes.push([1 / (1 + 10 ** ((supB.r - supA.r) / 400)), 0.35]);
   if (!partes.length) return 0.5;
   const peso = partes.reduce((s, [, w]) => s + w, 0);
   return acotar(logistica(partes.reduce((s, [p, w]) => s + w * logit(acotar(p, 0.02, 0.98)), 0) / peso), 0.04, 0.96);
@@ -316,8 +321,8 @@ export function mercadosTenis(a, b, prob, { sets, base, aces = null, cuotas = [n
 
 // ---------- análisis ----------
 const contexto = circuito => memo(`tenis-ctx:${circuito}`, 30 * 60e3, async () => {
-  const [hist, rank, datos] = await Promise.all([historico(circuito), ranking(circuito), circuito === 'atp' ? saque() : null]);
-  return { hist, elo: calcularElo(hist), rank: new Map(rank.map(r => [r.id, r])), datos };
+  const [hist, rank, datos, kalshi] = await Promise.all([historico(circuito), ranking(circuito), circuito === 'atp' ? saque() : null, eventos(SERIES[circuito], { limite: 200 })]);
+  return { hist, elo: calcularElo(hist, p => superficie(p.torneo, p.fecha, datos?.torneos)), rank: new Map(rank.map(r => [r.id, r])), datos, kalshi };
 });
 
 function perfil(ctx, j, sup) {
@@ -346,8 +351,11 @@ const ACES_MEDIO = 0.075; // aces por punto al saque en el circuito ATP
 function analizarTenis(circuito, p, ctx, { detalle = false, momios = [null, null] } = {}) {
   const sup = superficie(p.torneo, p.fecha, ctx.datos?.torneos);
   const [a, b] = p.jugadores.map(j => perfil(ctx, j, sup));
-  const estadistica = probPartido({ eloA: ctx.elo.get(a.id), eloB: ctx.elo.get(b.id), puntosA: a.puntos, puntosB: b.puntos, supA: a.superficie, supB: b.superficie });
-  const casa = momios[0] > 1 && momios[1] > 1 ? probCasa(momios[0], momios[1]) : null;
+  const estadistica = probPartido({ eloA: ctx.elo.get(a.id), eloB: ctx.elo.get(b.id), puntosA: a.puntos, puntosB: b.puntos, supA: ctx.elo.get(a.id)?.s[sup], supB: ctx.elo.get(b.id)?.s[sup] });
+  // mercado: el momio que capture la persona y/o el precio de Kalshi (ESPN no publica momios de tenis)
+  const propio = momios[0] > 1 && momios[1] > 1 ? probCasa(momios[0], momios[1]) : null;
+  const kalshi = p.estado === 'pre' ? probEnLista(ctx.kalshi ?? [], a.nombre, b.nombre, p.fecha) : null;
+  const casa = propio != null && kalshi != null ? (propio + kalshi) / 2 : propio ?? kalshi;
   const prob = casa == null ? estadistica : PESO_CASAS * casa + (1 - PESO_CASAS) * estadistica;
   const sets = p.mayor && circuito === 'atp' && !/qualif/i.test(p.ronda) ? 5 : 3;
   const directos = ctx.hist.filter(x => x.jugadores.some(j => j.id === a.id) && x.jugadores.some(j => j.id === b.id));
@@ -358,7 +366,7 @@ function analizarTenis(circuito, p, ctx, { detalle = false, momios = [null, null
     id: p.id, deporte: 'tenis', circuito, fecha: p.fecha, estado: p.estado, detalle: p.detalle,
     torneo: p.torneo, ronda: p.ronda, cancha: p.cancha, sede: p.sede, superficie: sup, sets,
     titulo: `${a.nombre} vs ${b.nombre}`, local: a, visita: b,
-    ganador: { local: prob, visita: 1 - prob }, h2h,
+    ganador: { local: prob, visita: 1 - prob }, h2h, fuentes: { kalshi, casa: propio, estadistica },
     marcador: p.jugadores.map(j => j.sets),
   };
   const fuertes = [];
@@ -368,7 +376,8 @@ function analizarTenis(circuito, p, ctx, { detalle = false, momios = [null, null
   }
   if (h2h.total) fuertes.push(`Entre ellos en 12 meses: ${a.nombre} ${h2h.a} - ${h2h.total - h2h.a} ${b.nombre}.`);
   if (datosPocos) alertas.push('Pocos partidos registrados de alguno de los dos: la probabilidad es menos confiable.');
-  if (casa == null) alertas.push('Sin momio de casa: captura el de la tuya para que el cálculo pese 70% lo que pagan.');
+  if (kalshi != null) fuertes.push(`El mercado Kalshi da ${pct(kalshi)} a ${a.nombre}.`);
+  if (casa == null) alertas.push('Sin mercado publicado: captura el momio de tu casa para que pese 70% en el cálculo.');
   const nivel = datosPocos ? 'baja' : pfav >= 0.72 ? 'alta' : pfav >= 0.6 ? 'media' : 'baja';
 
   let lista = [{ grupo: 'Ganador', mercado: `Gana ${a.nombre}`, prob, cuota: momios[0] }, { grupo: 'Ganador', mercado: `Gana ${b.nombre}`, prob: 1 - prob, cuota: momios[1] }];
@@ -397,7 +406,7 @@ function analizarTenis(circuito, p, ctx, { detalle = false, momios = [null, null
     ...base, esperado, mercados: lista,
     resumen: {
       nivel, fuertes, alertas, destacadas: { lista: elegidas },
-      cuando: casa == null ? { momento: 'esperar', texto: 'Compara con el momio de tu casa antes de entrar.' } : { momento: 'ahora', texto: 'Cálculo ajustado con tu momio.' },
+      cuando: casa == null ? { momento: 'esperar', texto: 'Compara con el momio de tu casa antes de entrar.' } : { momento: 'ahora', texto: propio == null ? 'Cálculo ajustado con el mercado Kalshi.' : 'Cálculo ajustado con tu momio.' },
       parlays: detalle ? [parlay('Factible', 'Selecciones probables del mismo partido.', elegidas.slice(0, 3)), parlay('Soñador', 'Más pago, mucho más riesgo.', arriesgadas)].filter(Boolean) : [],
     },
   };
@@ -448,7 +457,7 @@ export const pasadasTenis = circuito => memo(`tenis-pasadas:${circuito}`, 10 * 6
   const terminados = lista.filter(p => p.estado === 'post').reverse().slice(0, 30);
   const ids = new Set(terminados.map(p => p.id));
   const antes = ctx.hist.filter(p => !ids.has(p.id));
-  const previo = { ...ctx, hist: antes, elo: calcularElo(antes) };
+  const previo = { ...ctx, hist: antes, elo: calcularElo(antes, p => superficie(p.torneo, p.fecha, ctx.datos?.torneos)) };
   return {
     partidos: terminados.map(p => {
       const a = analizarTenis(circuito, p, previo);

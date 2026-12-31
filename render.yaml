@@ -15,3 +15,8 @@ services:
       # Opcional: key gratis de https://the-odds-api.com para comparar varias casas
       - key: ODDS_API_KEY
         sync: false
+      # Opcional: caché permanente gratis en https://upstash.com (sobrevive a que el servidor se duerma)
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false
