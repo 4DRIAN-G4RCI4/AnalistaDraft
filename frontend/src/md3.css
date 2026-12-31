@@ -313,3 +313,8 @@ h1, h2, h3 { letter-spacing: -0.015em; }
 @media (prefers-reduced-motion: reduce) {
   .esqueletos i { animation: none; }
 }
+
+/* en celular las ligas van en una sola fila deslizable: los partidos quedan a la vista */
+@media (max-width: 899px) {
+  .app .filters .news-filter-bar { flex-wrap: nowrap; overflow-x: auto; }
+}
