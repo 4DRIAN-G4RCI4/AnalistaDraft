@@ -6,7 +6,7 @@ import zlib from 'node:zlib';
 import { LIGAS, tabla, partidos, noticias, valorPlantilla, memo, limpiarDisco, enVivo, buscarPartido } from './lib/datos.js';
 import { golesEsperados, mercados, decimal, sinMargen, armarParlays, ajustarAMercado, combinarGoles, conteoEsperado, mercadosConteo, fraccion1T, mercadosTiempos, probGoleadores, mercadosVivo } from './lib/modelo.js';
 import { momiosJugadores } from './lib/momios-jugadores.js';
-import { iaActiva, revisarPeticion, pedirAnalisis, verAnalisis } from './lib/ia.js';
+import { revisarPeticion, pedirAnalisis, verAnalisis } from './lib/ia.js';
 import { previa, estadisticasEquipo, videosPartido, goleadoresLiga, CATEGORIAS } from './lib/stats.js';
 import { eventosLiga, buscarEvento, consenso } from './lib/cuotas.js';
 import { resumenPartido } from './lib/analisis.js';
@@ -304,7 +304,7 @@ async function leerCuerpo(req, max = 12e3) {
   try { return JSON.parse(texto); } catch { return null; }
 }
 
-// Análisis con IA gratuita: POST deja la consulta en marcha, GET ?id= trae la respuesta.
+// Análisis con IA gratuita, sin claves: POST deja la consulta en marcha, GET ?id= trae la respuesta.
 async function rutaIA(req, res, url) {
   if (req.method === 'POST') {
     const peticion = revisarPeticion(await leerCuerpo(req));
@@ -313,7 +313,7 @@ async function rutaIA(req, res, url) {
     return enviar(res, codigo, datos);
   }
   const id = url.searchParams.get('id');
-  if (!id) return enviar(res, 200, { activa: iaActiva() });
+  if (!id) return enviar(res, 200, { activa: true });
   const { codigo, ...datos } = verAnalisis(id);
   return enviar(res, codigo, datos);
 }

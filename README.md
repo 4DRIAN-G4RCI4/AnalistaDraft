@@ -73,16 +73,14 @@ En todos los deportes con momios, la estadística sola predijo peor que las casa
 
 Sin calibrar: boxeo (no hay datos), el partido en vivo y Fórmula 1 contra momios.
 
-## Análisis con IA (opcional)
+## Análisis con IA
 
-El botón **Analizar con IA** (partidos, peleas, carreras y el boleto) manda los datos de la pantalla y los titulares recientes a un modelo gratuito. El modelo corre en el proveedor, así que no gasta memoria del servidor. No cambia ninguna probabilidad.
+El botón **Analizar con IA** (partidos, peleas, carreras y el boleto) manda los datos de la pantalla y los titulares recientes a modelos gratuitos. **No necesita claves ni cuentas**: usa el acceso anónimo de [Kilo Gateway](https://kilo.ai/docs/gateway/usage-and-billing) (200 peticiones por hora por IP) y de respaldo Pollinations. El modelo corre en el proveedor, así que no gasta memoria del servidor. No cambia ninguna probabilidad.
 
-Para activarlo, pon en Render → Environment una de estas claves (o las dos, la segunda queda de respaldo):
-
-- `GEMINI_API_KEY`: se crea gratis en https://aistudio.google.com/apikey
-- `GROQ_API_KEY`: se crea gratis en https://console.groq.com/keys
-
-Límites: 8 análisis por persona y 90 en total al día (`IA_LIMITE_VISITANTE`, `IA_LIMITE_DIA`). Sin clave, el botón copia el análisis para pegarlo en cualquier IA.
+- **Fusión:** dos modelos opinan a la vez y un tercero junta las respuestas.
+- **Relevo:** si un modelo se queda sin cupo se pasa al siguiente; si al servidor no le responde ninguno, el navegador los consulta directo con su propia IP.
+- **Límites:** 10 análisis por persona y 1500 en total al día (`IA_LIMITE_VISITANTE`, `IA_LIMITE_DIA`).
+- Los proveedores gratuitos pueden guardar lo que se les manda: solo se envían datos del partido, nada del usuario.
 
 ## Caché
 
