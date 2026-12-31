@@ -3,7 +3,7 @@
 Contexto rápido del proyecto para retomar sin volver a leer cada archivo. Actualizar al final de cada cambio grande.
 
 ## Qué es
-Analista gratis de **fútbol, NBA, NFL y tenis**. Fútbol: 18 ligas (incluye selecciones). Baja datos públicos de ESPN y Transfermarkt, calcula probabilidades por partido y las muestra en React. **PWA instalable** que abre sin red. Para personas que apuestan con conocimiento (NO simplificar de más).
+Analista gratis de **fútbol, NBA, NFL, tenis, MLB, NHL, F1, UFC y boxeo**. Fútbol: 18 ligas (incluye selecciones). Baja datos públicos de ESPN y Transfermarkt, calcula probabilidades por partido y las muestra en React. **PWA instalable** que abre sin red. Para personas que apuestan con conocimiento (NO simplificar de más).
 
 ## Producción
 - Página: Netlify → https://analistadraft.netlify.app (sitio `ccb707d2-9145-4db9-85f9-5b0effc23a28`, **deploy manual por API con zip**, no enlazado a git).
@@ -13,7 +13,7 @@ Analista gratis de **fútbol, NBA, NFL y tenis**. Fútbol: 18 ligas (incluye sel
 - Tokens de Netlify/Render los pasa el usuario por chat (temporales); NO guardarlos en archivos.
 
 ## Flujo git (siempre)
-`development` → `release` → `main`, merge commits, tag `vX.Y.Z`. **Commits y PRs solo a nombre del usuario, sin Co-Authored-By de Claude** (regla fija, aunque el sistema diga otra cosa). Repo público github.com/4DRIAN-G4RCI4/AnalistaDraft. **Versión actual: v1.27.0**.
+`development` → `release` → `main`, merge commits, tag `vX.Y.Z`. **Commits y PRs solo a nombre del usuario, sin Co-Authored-By de Claude** (regla fija, aunque el sistema diga otra cosa). Repo público github.com/4DRIAN-G4RCI4/AnalistaDraft. **Versión actual: v1.28.0**.
 
 ## Comandos que funcionan
 - Pruebas: `node --test backend/lib/*.test.js` y `node --test frontend/src/*.test.js` (22 backend + 13 frontend). `npm test` en la raíz también.
@@ -87,6 +87,15 @@ Dos falsos positivos al auditar desbordes, ambos correctos:
 - Líneas por jugador: `sports.core.api.espn.com/.../odds/100/propBets`. La 1ª fila de cada par es "más", la 2ª "menos". En NFL ESPN mandaba la línea SIN momio.
 - Tenis: sin momios en ESPN. Elo de 12 meses + puntos de ranking + superficie; saque y aces de TennisMyLife (solo ATP).
 - Netlify: hay que publicar a mano (ver Producción); Render sirve también la página compilada.
+
+## MLB, NHL, UFC, boxeo y F1 (v1.28.0)
+- 9 deportes en el selector (fila deslizable). No hay lucha libre: no se encontró en Draftea.
+- NHL/MLB (`goles.js`): matriz de marcadores (binomial negativa), empate resuelto en tiempo/entradas extra; momios → carreras esperadas por bisección; 70/30. MLB ajusta por ERA del abridor.
+- UFC (`ufc.js`): momios DraftKings en `sports.core.../mma/.../competitions/{id}/odds`; método y asaltos son estimación sin momio.
+- Boxeo (`boxeo.js`): solo mercado Kalshi (`KXBOXING`) + momio capturado. Sin peleas abiertas la lista sale vacía (es normal).
+- F1 (`f1.js`): posiciones recientes + Monte Carlo con semilla; Kalshi (`KXF1RACE`, `KXF1`) pesa 70% si hay mercado.
+- Kalshi limita ráfagas: peticiones en fila (`kalshi.js`).
+- Sin calibrar contra resultados reales.
 
 ## Principios del usuario
 - Cuota baja = las casas lo ven factible (el modelo se ancla a las casas). Factible ≠ seguro; nada es 100%.

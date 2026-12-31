@@ -52,13 +52,13 @@ export function Tablas({ deporte, circuito, onCircuito, onVolver }) {
               <div className="panel-head"><h2>{c.nombre}</h2></div>
               <div className="table-wrap">
                 <table className="prob-table tabla-dep">
-                  <thead><tr><th>#</th><th>Equipo</th><th>G</th><th>P</th>{deporte === "nfl" && <th>E</th>}<th>%</th><th>PF</th><th>PC</th><th>Racha</th></tr></thead>
+                  <thead><tr><th>#</th><th>Equipo</th><th>G</th><th>P</th>{deporte === "nfl" && <th>E</th>}{deporte === "nhl" && <><th>OT</th><th>PTS</th></>}<th>%</th><th>PF</th><th>PC</th><th>Racha</th></tr></thead>
                   <tbody>
                     {c.equipos.map((t, i) => (
                       <tr key={t.id}>
                         <td>{i + 1}</td>
                         <th scope="row"><span className="celda-nombre"><Logo src={t.logo} nombre={t.nombre} size={24} />{t.nombre}</span></th>
-                        <td>{t.g}</td><td>{t.p}</td>{deporte === "nfl" && <td>{t.e}</td>}
+                        <td>{t.g}</td><td>{t.p}</td>{deporte === "nfl" && <td>{t.e}</td>}{deporte === "nhl" && <><td>{t.otl}</td><td>{t.pts}</td></>}
                         <td>{t.pct.toFixed(3)}</td><td>{t.pf.toFixed(1)}</td><td>{t.pc.toFixed(1)}</td><td>{t.racha}</td>
                       </tr>
                     ))}
@@ -80,7 +80,7 @@ export function Lideres({ deporte, onVolver }) {
   const [buscar, setBuscar] = useState("");
   const [cuantos, setCuantos] = useState(50);
   const t = data?.[pestana];
-  const columna = orden ?? Math.max(0, t?.columnas.findIndex((c) => c === "PTS" || c === "YDS" || c === "TCK") ?? 0);
+  const columna = orden ?? Math.max(0, t?.columnas.findIndex((c) => ["PTS", "YDS", "TCK", "HR", "K"].includes(c)) ?? 0);
   const valor = (j) => parseFloat(String(j.valores[columna]).replace(",", "")) || 0;
   const lista = t
     ? t.jugadores.filter((j) => `${j.nombre} ${j.equipo}`.toLowerCase().includes(buscar.trim().toLowerCase())).sort((a, b) => valor(b) - valor(a))
@@ -126,36 +126,38 @@ export function Lideres({ deporte, onVolver }) {
 
 export function Pasadas({ deporte, circuito, onCircuito, onAbrir, onVolver }) {
   const tenis = deporte === "tenis";
+  const pelea = deporte === "ufc" || deporte === "boxeo";
+  const individual = tenis || pelea;
   const { data, error, refrescar } = useRecurso(tenis ? `/api/tenis/pasadas?circuito=${circuito}` : `/api/${deporte}/pasadas`);
   const conPick = data?.partidos.filter((p) => p.acerto != null) ?? [];
   const buenos = conPick.filter((p) => p.acerto).length;
   return (
-    <Marco titulo="Resultados recientes" subtitulo={tenis ? "Qué favorito daba la estadística antes de cada partido." : "Qué favorito daban las casas al cierre."} onVolver={onVolver}>
+    <Marco titulo="Resultados recientes" subtitulo={tenis ? "Qué favorito daba la estadística antes de cada partido." : deporte === "boxeo" ? "Ganadores de las últimas peleas." : "Qué favorito daban las casas al cierre."} onVolver={onVolver}>
       {tenis && <ElegirCircuito circuito={circuito} onCircuito={onCircuito} />}
       {!data ? (error ? <Falla error={error} onReintentar={refrescar} /> : <Cargando />) : !data.partidos.length ? (
-        <Vacio titulo="Sin resultados recientes">No hay partidos terminados en estos días.</Vacio>
+        <Vacio titulo="Sin resultados recientes">No hay partidos terminados en estos días{deporte === "mlb" ? ": la MLB está fuera de temporada" : ""}.</Vacio>
       ) : (
         <>
           {conPick.length > 0 && <p className="panel aciertos-dep">El favorito ganó <b>{buenos} de {conPick.length}</b> ({pct(buenos / conPick.length)}).</p>}
           <div className="match-grid">
             {data.partidos.map((p) => (
               <article key={p.id} className="panel match match-finalizado">
-                <div className="match-date">{tenis ? `${p.torneo} · ` : ""}{fecha(p.fecha)}</div>
-                {(tenis ? ["local", "visita"] : ["visita", "local"]).map((lado, i) => {
+                <div className="match-date">{individual ? `${p.torneo} · ` : ""}{fecha(p.fecha)}</div>
+                {(individual ? ["local", "visita"] : ["visita", "local"]).map((lado, i) => {
                   const e = p[lado];
                   return (
                     <div key={lado} className="resultado-fila">
-                      {tenis ? <Foto src={e.foto} nombre={e.nombre} size={32} insignia={e.bandera} /> : <Logo src={e.logo} nombre={e.nombre} size={28} />}
+                      {individual ? <Foto src={e.foto} nombre={e.nombre} size={32} insignia={e.bandera} /> : <Logo src={e.logo} nombre={e.nombre} size={28} />}
                       <span>{e.nombre}{p.favorito === lado && <span className="fuente-chip neutro">favorito</span>}</span>
-                      <b>{tenis ? p.marcador[i].join(" ") : e.marcador}</b>
+                      <b>{individual ? p.marcador[i].join(" ") : e.marcador}</b>
                     </div>
                   );
                 })}
-                <p className={p.acerto == null ? "muted" : p.acerto ? "acierto" : "fallo"}>
+                {deporte !== "boxeo" && <p className={p.acerto == null ? "muted" : p.acerto ? "acierto" : "fallo"}>
                   {p.acerto == null ? "Sin momio de cierre" : <><Icono nombre={p.acerto ? "check" : "cruz"} size={14} /> {p.acerto ? "Ganó el favorito" : "Sorpresa"}</>}
                   {p.totalRes && ` · total: ${p.totalRes.toLowerCase()} de ${p.cierre.total}`}
-                </p>
-                {!tenis && <button type="button" className="btn ver-mas" onClick={() => onAbrir(p.id)}>Ver marcador por jugador <Icono nombre="flechaDer" size={15} /></button>}
+                </p>}
+                {!individual && <button type="button" className="btn ver-mas" onClick={() => onAbrir(p.id)}>Ver marcador por jugador <Icono nombre="flechaDer" size={15} /></button>}
               </article>
             ))}
           </div>
