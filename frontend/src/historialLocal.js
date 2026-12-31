@@ -1,3 +1,4 @@
+import { LOCALE } from "./i18n/idioma.js";
 // Historial de partidos terminados, guardado en el teléfono (IndexedDB).
 //
 // No lo sirve el servidor: cada visita guarda los partidos que ya terminaron y se conservan los
@@ -92,5 +93,5 @@ export function etiquetaDia(dia) {
   const [hoy, ayer] = hoyYAnteriores();
   if (dia === hoy) return "Hoy";
   if (dia === ayer) return "Ayer";
-  return new Date(`${dia}T12:00:00`).toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" });
+  return new Date(`${dia}T12:00:00`).toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long" });
 }

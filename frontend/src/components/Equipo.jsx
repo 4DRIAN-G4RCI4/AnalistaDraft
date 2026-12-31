@@ -1,11 +1,11 @@
-import { eur, linkSeguro } from "../format";
+import { eur, linkSeguro, chica } from "../format";
 
 export const FORMA = { W: ["G", "win"], D: ["E", "draw"], L: ["P", "loss"] };
 
 export default function Equipo({ e }) {
   return (
     <div className="team">
-      {linkSeguro(e.logo) ? <img src={e.logo} alt="" width="44" height="44" /> : <div className="team-logo-ph" />}
+      {linkSeguro(e.logo) ? <img src={chica(e.logo, 44)} alt="" width="44" height="44" /> : <div className="team-logo-ph" />}
       <span className="team-name">{e.nombre}</span>
       <span className="team-meta">{e.pos ? `${e.pos}º · ${e.gf}-${e.gc} en ${e.pj} PJ` : "sin tabla"}</span>
       <span className="team-valor">

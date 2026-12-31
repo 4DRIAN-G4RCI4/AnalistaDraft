@@ -2,8 +2,11 @@ import { useEffect, useState } from "react";
 import ThemeToggle from "./ThemeToggle";
 import BrandIcon from "./BrandIcon";
 import Icono from "./Icono";
+import { cambiarIdioma, idioma } from "../i18n";
 
 const VISTAS = [
+  ["valor", "Valor", "trofeo"],
+  ["misapuestas", "Mis apuestas", "calculadora"],
   ["tablas", "Tablas", "tabla"],
   ["jugadores", "Jugadores", "jugador"],
   ["pasadas", "Pasadas", "reloj"],
@@ -79,6 +82,10 @@ export default function NavBar({ enBoleto = 0, base = "", onBoleto, onVista, onI
         </div>
 
         <div className="navbar-tools">
+          <button type="button" className="nav-idioma" data-notr onClick={() => cambiarIdioma(idioma === "en" ? "es" : "en")}
+            aria-label={idioma === "en" ? "Cambiar a español" : "Switch to English"} title={idioma === "en" ? "Cambiar a español" : "Switch to English"}>
+            {idioma === "en" ? "ES" : "EN"}
+          </button>
           <ThemeToggle />
           <button
             type="button"
@@ -96,15 +103,15 @@ export default function NavBar({ enBoleto = 0, base = "", onBoleto, onVista, onI
       </nav>
 
       <nav className="barra-nav" aria-label="Secciones principales">
-        {[["inicio", "Inicio", "balon", onInicio], ...vistas.filter(([v]) => v !== "aciertos").map(([v, texto, icono]) => [v, texto, icono, () => irA(v)])].map(([id, texto, icono, accion]) => (
+        {[["inicio", "Inicio", "balon", onInicio], ...vistas.filter(([v]) => ["valor", "misapuestas", "tablas"].includes(v)).map(([v, texto, icono]) => [v, texto, icono, () => irA(v)])].map(([id, texto, icono, accion]) => (
           <button key={id} type="button" aria-current={activa === id ? "page" : undefined} onClick={accion}>
             <span className="barra-icono"><Icono nombre={icono} size={20} /></span>
-            {texto}
+            {id === "misapuestas" ? "Apuestas" : texto}
           </button>
         ))}
         <button type="button" className="barra-boleto" onClick={onBoleto}>
           <span className="barra-icono">
-            <Icono nombre="calculadora" size={20} />
+            <Icono nombre="tarjeta" size={20} />
             {enBoleto > 0 && <i>{enBoleto}</i>}
           </span>
           Boleto

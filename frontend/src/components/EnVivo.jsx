@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { linkSeguro, momio, pct } from "../format";
+import { linkSeguro, momio, pct, chica } from "../format";
 import AddButton from "./AddButton";
 import Ganador from "./Ganador";
 import Alineaciones from "./Alineaciones";
@@ -181,7 +181,7 @@ export default function EnVivo({ liga, ligas, boleto, soloVivo = false, onAbrir 
 
   const Equipo = ({ e }) => (
     <span className="vivo-equipo">
-      {linkSeguro(e.logo) && <img src={e.logo} alt="" width="20" height="20" />}
+      {linkSeguro(e.logo) && <img src={chica(e.logo, 20)} alt="" width="20" height="20" />}
       {e.nombre}
     </span>
   );

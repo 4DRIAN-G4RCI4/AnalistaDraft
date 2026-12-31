@@ -2,6 +2,8 @@
 // Son modelos abiertos sin clave; si al servidor no le responden, el navegador los consulta directo.
 import { useEffect, useRef, useState } from "react";
 import { pct } from "../format";
+import { t } from "../i18n";
+import { idioma } from "../i18n/idioma.js";
 
 const espera = (ms) => new Promise((o) => setTimeout(o, ms));
 
@@ -49,7 +51,7 @@ export default function AnalisisIA({ titulo, deporte, selecciones = [], datos = 
 
   async function copiar(mensaje) {
     try {
-      await navigator.clipboard.writeText(textoParaCopiar({ titulo, deporte, selecciones, datos }));
+      await navigator.clipboard.writeText(textoParaCopiar({ titulo, deporte, selecciones, datos }).split("\n").map(t).join("\n"));
       setEstado({ paso: "copiado", mensaje });
     } catch {
       setEstado({ paso: "error", mensaje: "No se pudo copiar. Tu navegador no lo permite." });
@@ -64,7 +66,7 @@ export default function AnalisisIA({ titulo, deporte, selecciones = [], datos = 
       const inicio = await fetch("/api/ia", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ titulo, deporte, selecciones, datos }),
+        body: JSON.stringify({ titulo, deporte, selecciones, datos, idioma }),
       });
       const j = await inicio.json().catch(() => ({}));
       if (!inicio.ok) throw new Error(j.error || FALLO);
@@ -97,7 +99,7 @@ export default function AnalisisIA({ titulo, deporte, selecciones = [], datos = 
       {estado.paso === "error" && <p className="alert-text nota-chica" role="alert">{estado.mensaje}</p>}
       {estado.paso === "respuesta" && (
         <div className="ia-respuesta">
-          <p className="ia-texto">{estado.respuesta}</p>
+          <p className="ia-texto" data-notr>{estado.respuesta}</p>
           <p className="muted nota-chica">
             Lo escribió una IA ({estado.modelo}) y puede equivocarse o traer datos atrasados. No cambia las probabilidades del sitio.
             {estado.quedan != null && ` Te quedan ${estado.quedan} análisis hoy.`}

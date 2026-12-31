@@ -10,6 +10,8 @@ import { revisarPeticion, pedirAnalisis, verAnalisis } from './lib/ia.js';
 import { previa, estadisticasEquipo, videosPartido, goleadoresLiga, CATEGORIAS } from './lib/stats.js';
 import { eventosLiga, buscarEvento, consenso } from './lib/cuotas.js';
 import { resumenPartido } from './lib/analisis.js';
+import { comparar } from './lib/comparar.js';
+import { resultados } from './lib/resultados.js';
 import { rutaDeportes } from './lib/deportes/rutas.js';
 
 const PORT = Number(process.env.PORT) || 4000; // el frontend (Vite) hace proxy de /api a este puerto
@@ -318,6 +320,28 @@ async function rutaIA(req, res, url) {
   return enviar(res, codigo, datos);
 }
 
+// Los partidos de un deporte en la forma que usa el comparador de casas.
+async function juegosDe(deporte, url) {
+  const lado = (nombre, prob, dk) => ({ nombre, prob, dk: dk ?? null });
+  if (deporte === 'futbol') {
+    const liga = url.searchParams.get('liga');
+    if (!Object.hasOwn(LIGAS, liga)) return null;
+    const a = JSON.parse((await analisisListo(liga, 7)).json);
+    return a.partidos.map(p => ({
+      id: p.id, liga, fecha: p.fecha, titulo: `${p.local.nombre} vs ${p.visita.nombre}`,
+      lados: [lado(p.local.nombre, p.probs.Local, p.mercado.Local?.cuota), lado(p.visita.nombre, p.probs.Visita, p.mercado.Visita?.cuota)],
+      empate: { prob: p.probs.Empate, dk: p.mercado.Empate?.cuota ?? null },
+    }));
+  }
+  const circuito = url.searchParams.get('circuito') === 'wta' ? 'wta' : 'atp';
+  const [codigo, datos] = await rutaDeportes(new URL(`http://x/api/${deporte}/partidos?circuito=${circuito}`));
+  if (codigo !== 200) return codigo === 202 ? 'pendiente' : null;
+  return datos.partidos.slice(0, 40).map(p => {
+    const casa = p.momios?.casa && !/kalshi|captur|cierre/i.test(p.momios.casa);
+    return { id: p.id, fecha: p.fecha, titulo: p.titulo, lados: ['local', 'visita'].map(l => lado(p[l].nombre, p.ganador?.[l], casa ? p.momios[l] : null)), empate: null };
+  });
+}
+
 // Netlify guarda en su borde las respuestas correctas: muchas visitas iguales no llegan a Render.
 function cacheDeBorde(res, ruta) {
   const segundos = /envivo|\/partido$/.test(ruta) ? 30 : 120;
@@ -336,6 +360,15 @@ http.createServer(async (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD' && !(req.method === 'POST' && url.pathname === '/api/ia')) return enviar(res, 405, { error: 'Método no permitido' });
     if (url.pathname.startsWith('/api/') && excedeLimite(req)) return enviar(res, 429, { error: 'Demasiadas consultas, espera un minuto.' });
     if (url.pathname === '/api/ia') return await rutaIA(req, res, url);
+    if (url.pathname === '/api/resultados') return enviar(res, 200, await resultados(url.searchParams.get('p')));
+    if (url.pathname === '/api/comparar') {
+      const deporte = url.searchParams.get('deporte');
+      if (!['futbol', 'nba', 'nfl', 'nhl', 'mlb', 'tenis', 'ufc', 'boxeo'].includes(deporte)) return enviar(res, 400, { error: 'Deporte inválido' });
+      const juegos = await juegosDe(deporte, url);
+      if (juegos === 'pendiente') return enviar(res, 202, { pendiente: true });
+      if (!juegos) return enviar(res, 400, { error: 'No se pudo comparar' });
+      return enviar(res, 200, await memo(`comparar:${deporte}:${url.searchParams.get('liga') ?? url.searchParams.get('circuito') ?? ''}`, 3 * 60e3, () => comparar(deporte, juegos)));
+    }
     if (url.pathname === '/api/ligas') return enviar(res, 200, LIGAS);
     if (url.pathname === '/api/tablas') {
       const r = await Promise.allSettled(Object.keys(LIGAS).map(tabla)); // una liga caída no tumba las demás

@@ -73,6 +73,13 @@ En todos los deportes con momios, la estadística sola predijo peor que las casa
 
 Sin calibrar: boxeo (no hay datos), el partido en vivo y Fórmula 1 contra momios.
 
+## Momios, valor, avisos e historial
+
+- **Valor:** compara el mejor momio entre DraftKings, Bovada, Kalshi y Polymarket (fuentes sin clave) y destaca las apuestas donde paga más de lo que vale según el modelo. No descuenta las comisiones de Kalshi y Polymarket. Las casas mexicanas no publican API.
+- **Mis apuestas:** historial con ganancia neta, acierto, rendimiento, gráfica y qué selección pasó o no. Se califica sola con el resultado; boxeo, F1, líneas por jugador y mitades se marcan a mano. Se guarda **solo en el dispositivo** (sin cuentas), con exportar e importar.
+- **Avisos:** apuesta ganada, perdida, selección cumplida y valor nuevo. Solo con la app abierta o instalada en segundo plano (no hay servidor de notificaciones).
+- **Idioma:** español o inglés, con el botón de la barra. `frontend/src/i18n/en.js` traduce lo que se pinta en pantalla; una frase nueva se agrega ahí.
+
 ## Análisis con IA
 
 El botón **Analizar con IA** (partidos, peleas, carreras y el boleto) manda los datos de la pantalla y los titulares recientes a modelos gratuitos. **No necesita claves ni cuentas**: usa el acceso anónimo de [Kilo Gateway](https://kilo.ai/docs/gateway/usage-and-billing) (200 peticiones por hora por IP) y de respaldo Pollinations. El modelo corre en el proveedor, así que no gasta memoria del servidor. No cambia ninguna probabilidad.

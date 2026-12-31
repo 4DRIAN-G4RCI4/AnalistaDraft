@@ -4,6 +4,7 @@ import { fecha, momio, pct } from "../format";
 import Puntos from "./Puntos";
 import Icono from "./Icono";
 import AnalisisIA from "./AnalisisIA";
+import { escribir, leer, nueva } from "../apuestas";
 
 const numero = (v) => {
   const n = parseFloat(String(v).replace(",", "."));
@@ -28,6 +29,13 @@ export default function BoletoPanel({ boleto, abierto, setAbierto }) {
   const todasConCasa = piernas.length > 0 && piernas.every((x) => x.cuota);
   const a = analizarBoleto(piernas, { monto: numero(monto) ?? 0, momio: deTuCasa });
   const apuesta = numero(monto);
+
+  const [guardada, setGuardada] = useState(false);
+  useEffect(() => setGuardada(false), [piernas, monto, momioCasa]);
+  function guardar() {
+    escribir([nueva(piernas, { monto: numero(monto) ?? 0, momio: cuota }), ...leer()]);
+    setGuardada(true);
+  }
 
   const panel = useRef(null);
   const cerrar = useRef(null);
@@ -161,6 +169,9 @@ export default function BoletoPanel({ boleto, abierto, setAbierto }) {
                   : "Cuota estimada. Si son varias del mismo partido (SGP), tu casa calcula su propio momio: escríbelo arriba para ver tu ganancia real."}
             </p>
 
+            <button type="button" className="btn guardar-apuesta" onClick={guardar} disabled={guardada}>
+              {guardada ? "Guardada en mis apuestas" : "Guardar en mis apuestas"}
+            </button>
             <button type="button" className="news-toggle" onClick={() => setVerAnalisis((v) => !v)} aria-expanded={verAnalisis}>
               <span>
                 Análisis del boleto

@@ -1,4 +1,4 @@
-import { linkSeguro, momio, pct } from "../format";
+import { linkSeguro, momio, pct, chica } from "../format";
 import { pierna } from "../mercados";
 import { ETIQUETAS_CATEGORIA } from "../parlaysPartido";
 import { evaluarParlay } from "../evaluar";
@@ -22,7 +22,7 @@ function Escudos({ mercado, p }) {
   return (
     <span className={`leg-escudos ${urls.length > 1 ? "par" : ""}`} aria-hidden="true">
       {urls.map((e) => (
-        <img key={e.id} src={e.logo} alt="" width="22" height="22" />
+        <img key={e.id} src={chica(e.logo, 22)} alt="" width="22" height="22" />
       ))}
     </span>
   );

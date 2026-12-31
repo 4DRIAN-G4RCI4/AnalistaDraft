@@ -1,10 +1,11 @@
+import { LOCALE } from "../i18n/idioma.js";
 // Líneas por jugador, al estilo "más o menos".
 import { useState } from "react";
 import { momio, pct } from "../format";
 import AddButton from "../components/AddButton";
 import { Foto, Pestanas, Vacio, seleccion } from "./comunes";
 
-const corta = (f) => new Date(f).toLocaleDateString("es-MX", { day: "numeric", month: "short" });
+const corta = (f) => new Date(f).toLocaleDateString(LOCALE, { day: "numeric", month: "short" });
 
 // Últimos partidos contra la línea: verde si la superó, rojo si no; el número siempre va escrito.
 function Barras({ ultimos, linea }) {

@@ -1,4 +1,4 @@
-import { linkSeguro } from "../format";
+import { linkSeguro, chica } from "../format";
 import { lineas } from "../alineacion";
 
 function Jugador({ j }) {
@@ -17,7 +17,7 @@ function Cancha({ equipo, a }) {
   return (
     <div className="alin-equipo">
       <div className="alin-head">
-        {linkSeguro(equipo.logo) && <img src={equipo.logo} alt="" width="28" height="28" />}
+        {linkSeguro(equipo.logo) && <img src={chica(equipo.logo, 28)} alt="" width="28" height="28" />}
         <b>{equipo.nombre}</b>
         {a.formacion && <span className="alin-formacion">{a.formacion}</span>}
       </div>

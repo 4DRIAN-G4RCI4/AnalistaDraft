@@ -1,3 +1,4 @@
+import { LOCALE } from "../i18n/idioma.js";
 // Tablas, jugadores y resultados recientes de NBA, NFL y tenis.
 import { useState } from "react";
 import { fecha, pct } from "../format";
@@ -37,7 +38,7 @@ export function Tablas({ deporte, circuito, onCircuito, onVolver }) {
                   <tr key={j.id}>
                     <td>{j.pos}</td>
                     <th scope="row"><span className="celda-nombre"><Foto src={`https://a.espncdn.com/i/headshots/tennis/players/full/${j.id}.png`} nombre={j.nombre} size={34} insignia={j.bandera} />{j.nombre}</span></th>
-                    <td>{j.puntos?.toLocaleString("es-MX")}</td>
+                    <td>{j.puntos?.toLocaleString(LOCALE)}</td>
                     <td>{j.antes && j.antes !== j.pos ? <><Icono nombre={j.antes > j.pos ? "flechaArriba" : "flechaAbajo"} size={12} titulo={j.antes > j.pos ? "Subió" : "Bajó"} /> {Math.abs(j.antes - j.pos)}</> : "—"}</td>
                   </tr>
                 ))}

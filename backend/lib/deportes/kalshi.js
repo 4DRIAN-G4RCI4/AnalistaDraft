@@ -20,7 +20,7 @@ const precio = m => {
 const compactar = j => (j.events ?? []).map(e => ({
   ticker: e.event_ticker, titulo: e.title, subtitulo: e.sub_title ?? '',
   mercados: (e.markets ?? []).map(m => ({
-    nombre: m.yes_sub_title, prob: precio(m), estado: m.status, resultado: m.result ?? '',
+    nombre: m.yes_sub_title, prob: precio(m), ask: Number(m.yes_ask_dollars) > 0 && Number(m.yes_ask_dollars) < 1 ? Number(m.yes_ask_dollars) : null, estado: m.status, resultado: m.result ?? '',
     fecha: m.occurrence_datetime ?? m.expected_expiration_time,
   })),
 }));

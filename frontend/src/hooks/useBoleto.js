@@ -25,7 +25,9 @@ export function useBoleto() {
 
   const id = (x) => `${x.partidoId ?? x.partido}|${x.mercado}`;
   const tiene = (x) => piernas.some((y) => id(y) === id(x));
-  const agregar = (...nuevas) => setPiernas((ps) => [...ps, ...nuevas.filter((x) => !ps.some((y) => id(y) === id(x)))]);
+  // se anota de qué deporte es cada una para poder revisar después si pasó
+  const deporte = () => document.documentElement.dataset.deporte || "futbol";
+  const agregar = (...nuevas) => setPiernas((ps) => [...ps, ...nuevas.filter((x) => !ps.some((y) => id(y) === id(x))).map((x) => (x.manual ? x : { ...x, deporte: x.deporte ?? deporte() }))]);
   const quitar = (x) => setPiernas((ps) => ps.filter((y) => id(y) !== id(x)));
   const alternar = (x) => (tiene(x) ? quitar(x) : agregar(x));
   const vaciar = () => setPiernas([]);

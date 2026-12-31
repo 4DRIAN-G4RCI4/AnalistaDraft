@@ -212,7 +212,7 @@ export const enVivo = liga => memo(`envivo:${liga}`, 60e3, async () => {
 });
 
 // Evento del scoreboard -> marcador, minuto, estadísticas y goles/tarjetas
-function vivoDe(e, liga) {
+export function vivoDe(e, liga) {
     const c = e.competitions[0];
     const eq = lado => {
       const t = c.competitors.find(x => x.homeAway === lado);
