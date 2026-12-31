@@ -13,8 +13,8 @@ export default function Footer() {
             <span className="footer-brand-name">AnalistaDraft</span>
           </div>
           <p className="footer-brand-desc">
-            Análisis de partidos de fútbol: tabla, valor de plantilla, noticias y momios, con un
-            modelo estadístico para armar parlays informados.
+            Análisis de fútbol, NBA, fútbol americano y tenis: estadísticas, jugadores, noticias y
+            momios, con un modelo estadístico para armar parlays informados.
           </p>
         </div>
 
@@ -29,7 +29,7 @@ export default function Footer() {
           <h3>Fuentes</h3>
           <p className="footer-legal-text">
             Datos públicos y gratuitos: ESPN (partidos, estadísticas, noticias, momios DraftKings),
-            transfermarkt-datasets (plantillas) y cuotas de las casas. Las probabilidades son
+            transfermarkt-datasets (plantillas), Sleeper (lesiones), TennisMyLife (saque) y cuotas de las casas. Las probabilidades son
             estimaciones: nada es 100% seguro.
           </p>
         </div>

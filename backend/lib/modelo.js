@@ -73,7 +73,7 @@ const LINEAS_CONTEO = {
   tiros: { total: [18.5, 20.5, 22.5, 24.5, 26.5], equipo: [8.5, 10.5, 12.5, 14.5] },
 };
 
-function distNB(media, k, max = 80) {
+export function distNB(media, k, max = 80) {
   const r = media / (k - 1), q = 1 / k;
   const d = [q ** r];
   for (let n = 1; n <= max; n++) d.push(d[n - 1] * ((n - 1 + r) / n) * (1 - q));
