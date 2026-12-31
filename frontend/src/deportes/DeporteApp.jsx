@@ -1,3 +1,4 @@
+import { LOCALE } from "../i18n/idioma.js";
 // NBA, Fútbol Americano y Tenis: lista de partidos y sus páginas.
 import { Suspense, useEffect, useRef, useState } from "react";
 import NavBar from "../components/NavBar";
@@ -21,12 +22,15 @@ import AddButton from "../components/AddButton";
 import perezoso from "../perezoso";
 
 const Juego = perezoso(() => import("./Juego"));
+const Valor = perezoso(() => import("../components/Valor"));
+const ValorDestacado = perezoso(() => import("../components/Valor").then((m) => ({ default: m.ValorDestacado })));
+const MisApuestas = perezoso(() => import("../components/MisApuestas"));
 
 const TITULOS = { nba: "NBA", nfl: "Fútbol Americano", tenis: "Tenis", nhl: "Hockey NHL", mlb: "Béisbol MLB", ufc: "UFC", boxeo: "Boxeo", f1: "Fórmula 1" };
 // deportes de uno contra uno: se muestran fotos y probabilidad en lugar de marcador esperado
 const INDIVIDUAL = ["tenis", "ufc", "boxeo"];
 const PELEAS = ["ufc", "boxeo"];
-const SIN_VISTAS = { ufc: ["tablas", "jugadores"], boxeo: ["tablas", "jugadores"], f1: ["jugadores"] };
+const SIN_VISTAS = { ufc: ["tablas", "jugadores"], boxeo: ["tablas", "jugadores"], f1: ["jugadores", "valor"] };
 const BAJO = ["nhl", "mlb"]; // marcadores con un decimal
 const parametro = (k) => new URLSearchParams(window.location.search).get(k);
 const signo = (x) => (x > 0 ? `+${x}` : `${x}`);
@@ -84,7 +88,7 @@ function Tarjeta({ p, boleto, onAbrir }) {
   );
 }
 
-function Lista({ deporte, circuito, onCircuito, boleto, onAbrir }) {
+function Lista({ deporte, circuito, onCircuito, boleto, onAbrir, onValor }) {
   const tenis = deporte === "tenis";
   const pelea = PELEAS.includes(deporte);
   const conJugadores = !tenis && !pelea;
@@ -104,6 +108,8 @@ function Lista({ deporte, circuito, onCircuito, boleto, onAbrir }) {
         <p className="muted">Toca un partido para ver todo su análisis. Probabilidades estimadas con datos públicos, no certezas.</p>
       </header>
       {tenis && <div className="filters"><Pestanas etiqueta="Circuito" opciones={[["atp", "ATP (varonil)"], ["wta", "WTA (femenil)"]]} activa={circuito} onElegir={onCircuito} /></div>}
+
+      {deporte !== "f1" && <ValorDestacado deporte={deporte} circuito={circuito} boleto={boleto} onVer={onValor} />}
 
       {!data ? (error ? <Falla error={error} onReintentar={refrescar} /> : <Cargando />) : (
         <>
@@ -132,7 +138,7 @@ function Lista({ deporte, circuito, onCircuito, boleto, onAbrir }) {
                     : deporte === "boxeo"
                       ? "Las peleas aparecen cuando abre su mercado, por lo general unos días antes. Mientras, usa la calculadora de abajo."
                       : data.proximo
-                        ? `Fuera de temporada o en descanso. Los juegos vuelven el ${new Date(data.proximo).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" })}. Mientras puedes ver tablas y jugadores del último año.`
+                        ? `Fuera de temporada o en descanso. Los juegos vuelven el ${new Date(data.proximo).toLocaleDateString(LOCALE, { day: "numeric", month: "long", year: "numeric" })}. Mientras puedes ver tablas y jugadores del último año.`
                         : "No hay partidos programados en estos días."}
                 </Vacio>
               )}
@@ -151,7 +157,7 @@ function Lista({ deporte, circuito, onCircuito, boleto, onAbrir }) {
             {conJugadores && <ParlayCard titulo="Con valor vs casas" descripcion="Donde la estadística ve más probabilidad que lo que pagan las casas." parlay={conFecha(data.parlays.conValor)} />}
           </div>
           <Noticias lista={noticias.data} />
-          <p className="updated">Datos de las {new Date(data.actualizado).toLocaleTimeString("es-MX")}. <button type="button" className="link-btn" onClick={refrescar}>Actualizar</button></p>
+          <p className="updated">Datos de las {new Date(data.actualizado).toLocaleTimeString(LOCALE)}. <button type="button" className="link-btn" onClick={refrescar}>Actualizar</button></p>
         </>
       )}
     </>
@@ -207,6 +213,10 @@ export default function DeporteApp({ deporte, onDeporte }) {
         ) : (
           <Juego key={ruta.juego} deporte={deporte} id={ruta.juego} boleto={boleto} onVolver={volver} />
         )
+      ) : ruta.vista === "misapuestas" ? (
+        <MisApuestas onVolver={volver} />
+      ) : ruta.vista === "valor" && deporte !== "f1" ? (
+        <Valor deporte={deporte} boleto={boleto} onVolver={volver} />
       ) : deporte === "f1" && ruta.vista === "tablas" ? (
         <CampeonatoF1 onVolver={volver} />
       ) : deporte === "f1" && (ruta.vista === "pasadas" || ruta.vista === "aciertos") ? (
@@ -222,7 +232,7 @@ export default function DeporteApp({ deporte, onDeporte }) {
       ) : ruta.vista === "pasadas" || ruta.vista === "aciertos" ? (
         <Pasadas deporte={deporte} circuito={ruta.circuito} onCircuito={cambiarCircuito} onAbrir={abrir} onVolver={volver} />
       ) : (
-        <Lista deporte={deporte} circuito={ruta.circuito} onCircuito={cambiarCircuito} boleto={boleto} onAbrir={abrir} />
+        <Lista onValor={() => ir({ vista: "valor" })} deporte={deporte} circuito={ruta.circuito} onCircuito={cambiarCircuito} boleto={boleto} onAbrir={abrir} />
       )}
 
       </Suspense>

@@ -31,7 +31,7 @@
 
   --font-ui: "Roboto Flex", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Roboto Flex", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "Roboto Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 :root.dark {
@@ -317,4 +317,58 @@ h1, h2, h3 { letter-spacing: -0.015em; }
 /* en celular las ligas van en una sola fila deslizable: los partidos quedan a la vista */
 @media (max-width: 899px) {
   .app .filters .news-filter-bar { flex-wrap: nowrap; overflow-x: auto; }
+}
+
+/* ---------- valor y mis apuestas ---------- */
+.valor-destacado { margin-bottom: var(--sp-5); padding: var(--sp-4) var(--sp-5); border-radius: var(--radius-lg); border: 2px solid var(--up); background: var(--up-dim); }
+.valor-destacado ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.valor-destacado li { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3); border-radius: var(--radius-md); background: var(--surface); }
+.valor-texto { display: flex; flex: 1; flex-direction: column; min-width: 0; line-height: 1.3; }
+.valor-texto small { color: var(--text-dim); font-size: 0.76rem; }
+.valor-ev { flex: none; padding: 3px 9px; border-radius: var(--radius-sm); background: var(--up); color: var(--surface); font-weight: 800; font-size: 0.85rem; }
+.valor-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: var(--sp-4); align-items: start; }
+.valor-grid > .panel { min-width: 0; }
+.valor-tabla th, .valor-tabla td { text-align: center; }
+.valor-tabla tbody th { text-align: left; }
+.valor-tabla thead small { display: block; color: var(--text-faint); }
+.valor-tabla td.mejor-precio { background: var(--up-dim); color: var(--up); font-weight: 800; }
+.avisos-fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.apuestas-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--sp-3); margin: 0; }
+.apuestas-cifras dt { color: var(--text-dim); font-size: 0.78rem; }
+.apuestas-cifras dd { margin: 0; font-size: 1.7rem; font-weight: 800; }
+.apuestas-cifras dd.up { color: var(--up); }
+.apuestas-cifras dd.baja { color: var(--down); }
+.apuesta-ganada { border-left: 5px solid var(--up) !important; }
+.apuesta-perdida { border-left: 5px solid var(--down) !important; }
+.curva { display: block; width: 100%; height: 160px; }
+.curva polyline { fill: none; stroke-width: 3; vector-effect: non-scaling-stroke; }
+.curva-arriba { stroke: var(--up); }
+.curva-abajo { stroke: var(--down); }
+.curva-cero { stroke: var(--border); stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.marca { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 40px; min-height: 34px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-full); background: transparent; color: var(--text-dim); font: inherit; font-size: 0.8rem; cursor: pointer; }
+.marca-si { border-color: var(--up); color: var(--up); }
+.marca-no { border-color: var(--down); color: var(--down); }
+.aviso-app { position: fixed; z-index: 80; left: 50%; bottom: calc(var(--barra-alto) + 16px); translate: -50% 0; width: min(420px, 92vw); padding: var(--sp-3) var(--sp-4); border-radius: var(--radius-md); background: var(--text); color: var(--bg); box-shadow: var(--elev-3); }
+.aviso-app b { display: block; }
+.guardar-apuesta { width: 100%; margin-block: var(--sp-3); }
+
+.nav-idioma {
+  min-width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: inherit;
+  font: 600 13px/1 var(--font-ui);
+  cursor: pointer;
+}
+@media (max-width: 480px) {
+  .navbar-brand { gap: 8px; min-width: 0; }
+  .navbar-title { font-size: 1.2rem; }
+  .navbar-tools { gap: 6px; }
+}
+.navbar-links a { white-space: nowrap; }
+@media (max-width: 480px) {
+  .prob-table th, .prob-table td { padding-inline: 4px; }
+  .prob-table th { letter-spacing: 0; overflow-wrap: anywhere; }
 }

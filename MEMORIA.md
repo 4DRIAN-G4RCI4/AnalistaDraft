@@ -13,7 +13,7 @@ Analista gratis de **fútbol, NBA, NFL, tenis, MLB, NHL, F1, UFC y boxeo**. Fút
 - Tokens de Netlify/Render los pasa el usuario por chat (temporales); NO guardarlos en archivos.
 
 ## Flujo git (siempre)
-`development` → `release` → `main`, merge commits, tag `vX.Y.Z`. **Commits y PRs solo a nombre del usuario, sin Co-Authored-By de Claude** (regla fija, aunque el sistema diga otra cosa). Repo público github.com/4DRIAN-G4RCI4/AnalistaDraft. **Versión actual: v1.33.0**.
+`development` → `release` → `main`, merge commits, tag `vX.Y.Z`. **Commits y PRs solo a nombre del usuario, sin Co-Authored-By de Claude** (regla fija, aunque el sistema diga otra cosa). Repo público github.com/4DRIAN-G4RCI4/AnalistaDraft. **Versión actual: v1.34.0**.
 
 ## Comandos que funcionan
 - Pruebas: `node --test backend/lib/*.test.js` y `node --test frontend/src/*.test.js` (22 backend + 13 frontend). `npm test` en la raíz también.
@@ -23,6 +23,11 @@ Analista gratis de **fútbol, NBA, NFL, tenis, MLB, NHL, F1, UFC y boxeo**. Fút
 - Node 22+. En Git Bash los scripts con regex `\d \b \.` pierden el escape → usar `Edit` o un heredoc de Python.
 - **`/tmp` de Git Bash ≠ `/tmp` de Python**: para pasarse archivos entre ambos, escribir en el directorio del proyecto.
 - Al arrancar el servidor local, si el puerto está ocupado responde **otro proceso viejo** sin avisar: `pkill -f "node backend/server.js"; sleep 2` antes de levantarlo.
+
+## v1.34.0
+- Rutas nuevas: `/api/comparar?deporte=&liga=|circuito=` (`lib/comparar.js`) y `/api/resultados?p=deporte:id:ms` (`lib/resultados.js`).
+- Frontend: `apuestas.js` (historial en localStorage), `alertas.js`, `components/Valor.jsx`, `components/MisApuestas.jsx`.
+- Inglés: `src/i18n/` traduce el DOM; texto nuevo en pantalla → agregar línea a `i18n/en.js`. `data-notr` excluye. Las selecciones guardadas quedan en español (el calificador depende de eso).
 
 ## Backend (`backend/`)
 - `server.js`: `node:http` sin deps. Rutas: `/api/ligas`, `/api/analisis?liga=&dias=`, `/api/envivo`, `/api/partido`, `/api/prepartido`, `/api/alineacion`, `/api/tablas`, **`/api/videos`**, **`/api/jugadores`**. Solo GET/HEAD (405 lo demás). Límite por IP. Análisis cacheado 5 min + gzip; se sirve el anterior mientras recalcula; "Hoy" se precalienta al arrancar.

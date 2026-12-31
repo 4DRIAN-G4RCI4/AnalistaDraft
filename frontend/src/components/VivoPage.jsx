@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { linkSeguro, momio, pct } from "../format";
+import { linkSeguro, momio, pct, chica } from "../format";
 import { nombreMercado } from "../mercados";
 import { evaluar } from "../evaluar";
 import { VivoDetalle } from "./EnVivo";
@@ -112,7 +112,7 @@ export default function VivoPage({ liga, evento, ligas, boleto, onVolver }) {
   const terminado = vivo.estado === "post";
   const Escudo = ({ e }) => (
     <div className="vivo-hero-equipo">
-      {linkSeguro(e.logo) && <img src={e.logo} alt="" width="64" height="64" />}
+      {linkSeguro(e.logo) && <img src={chica(e.logo, 64)} alt="" width="64" height="64" />}
       <b>{e.nombre}</b>
     </div>
   );

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { linkSeguro } from "../format";
+import { linkSeguro, chica } from "../format";
 import { pedir } from "../hooks/useAnalisis";
 import Icono from "./Icono";
 
@@ -115,7 +115,7 @@ export default function Tablas({ ligas, ligaInicial, onVolver }) {
                         </td>
                         <td className="equipo">
                           <span>
-                            {linkSeguro(t.logo) && <img src={t.logo} alt="" width="22" height="22" />}
+                            {linkSeguro(t.logo) && <img src={chica(t.logo, 22)} alt="" width="22" height="22" />}
                             {t.nombre}
                           </span>
                         </td>

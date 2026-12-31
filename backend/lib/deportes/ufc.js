@@ -200,3 +200,14 @@ export const pasadasUFC = () => memo('ufc-pasadas', 60 * 60e3, async () => {
   }));
   return { partidos };
 });
+
+export async function resultadoUFC(id, fecha) {
+  for (const corrimiento of [0, -864e5]) {
+    const { eventos } = await cartelera(fechaESPN(fecha + corrimiento), 5 * 60e3);
+    const p = eventos.flatMap(e => e.peleas).find(x => x.id === id);
+    if (!p) continue;
+    const [a, b] = p.lados;
+    return { estado: p.estado, local: { nombre: a.nombre }, visita: { nombre: b.nombre }, ganador: a.gano ? 'local' : b.gano ? 'visita' : null };
+  }
+  return null;
+}
