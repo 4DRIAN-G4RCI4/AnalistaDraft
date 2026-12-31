@@ -225,6 +225,13 @@ const alMenos = (n, x) => { // P(Poisson(x) >= n)
   return 1 - p;
 };
 
+// promedio de Poisson con el que P(n o más) = p
+const mediaDe = (n, p) => {
+  let a = 0, b = 25;
+  for (let i = 0; i < 40; i++) { const x = (a + b) / 2; if (alMenos(n, x) < p) a = x; else b = x; }
+  return (a + b) / 2;
+};
+
 // Por jugador: anotar = su parte de tiros y goles del equipo × goles esperados del equipo;
 // tiros y tiros a puerta = su parte de los del equipo × los que se esperan del equipo en este partido.
 // esperado: { goles, tiros?, tirosPuerta? } del equipo.
@@ -246,14 +253,18 @@ export function probGoleadores(equipo, esperado, titulares = null, max = 8, momi
       const titular = titulares?.length ? titulares.includes(j.id) : null;
       const m = momios?.get(j.id);
       const deCasa = (clase, n) => probDeMomio(clase, m?.[clase]?.[n], titular);
-      // "n o más": manda el momio; en los escalones que la casa no publica, el cálculo propio se
-      // reduce en la misma proporción que el último que sí tiene momio
+      // "n o más": manda el momio. Los escalones que la casa no publica salen del promedio que
+      // implica su momio más cercano (así "1 o más" nunca queda por debajo de "2 o más")
       const escalera = (clase, ns, media) => {
-        let razon = 1, tope = 1;
+        const conMomio = Object.keys(m?.[clase] ?? {}).map(Number);
+        let tope = 1;
         return ns.map(n => {
-          const casa = deCasa(clase, n), propia = media != null ? alMenos(n, media) : null;
-          if (casa != null && propia > 0) razon = casa / propia;
-          const p = casa ?? (propia == null ? null : propia * Math.min(1, razon));
+          let p = deCasa(clase, n);
+          if (p == null && conMomio.length) {
+            const cerca = conMomio.reduce((a, b) => (Math.abs(b - n) < Math.abs(a - n) ? b : a));
+            p = alMenos(n, mediaDe(cerca, deCasa(clase, cerca)));
+          }
+          p ??= media != null ? alMenos(n, media) : null;
           return p == null ? null : (tope = Math.min(tope, p));
         });
       };

@@ -1,7 +1,7 @@
 import { probDeMomio } from './momios-jugadores.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { golesEsperados, mercados, decimal, sinMargen, armarParlays, seleccionSugerida } from './modelo.js';
+import { golesEsperados, mercados, decimal, sinMargen, armarParlays, seleccionSugerida, probGoleadores } from './modelo.js';
 import { resumenPartido } from './analisis.js';
 import { mejorCoincidencia } from './datos.js';
 
@@ -276,4 +276,10 @@ test('momios por jugador: se corrigen a la baja y ser titular cuenta', () => {
   assert.ok(probDeMomio('gol', 3, true) > probDeMomio('gol', 3, false));
   assert.ok(probDeMomio('gol', 3) < 1 / 3);
   assert.equal(probDeMomio('gol', null), null);
+});
+
+test('momios por jugador: si falta "1 o más" se deduce del que sí publica la casa', () => {
+  const eq = { jugadores: [{ id: '1', nombre: 'A', pos: 'F', goles: 0, tiros: 1, tirosPuerta: 0 }], tirosEquipo: 60, golesEquipo: 5, tirosPuertaEquipo: 20 };
+  const [j] = probGoleadores(eq, { goles: 1.3, tiros: 12, tirosPuerta: 4 }, null, 8, new Map([['1', { tiros: { 2: 1.16 } }]]));
+  assert.ok(j.tiros1 > j.tiros2 && j.tiros2 > j.tiros3 && j.tiros2 > 0.5);
 });
