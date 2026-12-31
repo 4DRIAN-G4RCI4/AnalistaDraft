@@ -29,9 +29,31 @@ Fuentes de estos deportes: [Kalshi](https://kalshi.com) (boxeo y F1), ESPN (part
 
 ## Cómo calcula
 
-- Goles esperados con un modelo Poisson (goles a favor y en contra, localía y valor de plantilla) **ajustado a lo que pagan las casas** (70% casas, 30% estadística): cuota baja = las casas lo ven factible.
+- Goles esperados con un modelo Poisson (goles a favor y en contra, localía y valor de plantilla) **ajustado a lo que pagan las casas** (90% casas, 10% estadística): cuota baja = las casas lo ven factible.
 - Corners, tarjetas y tiros con binomial negativa a partir de los últimos 5 partidos de cada equipo (incluye copas).
 - Por tiempos: según en qué tiempo suelen caer los goles de ambos equipos. Jugadores: su parte de los tiros y goles del equipo.
+
+## Calibración
+
+Los modelos se comparan contra resultados reales (`backend/calibracion/`, se corren con `node calibracion/<archivo>.js`). Error medido como *log loss* en partidos que no se usaron para ajustar (menor es mejor):
+
+| Deporte | Datos | Antes | Después |
+|---|---|---|---|
+| Fútbol, goles | 5,652 partidos (football-data.co.uk) | 0.598 | 0.595 |
+| Fútbol, tiros | mismos | 0.639 | 0.634 |
+| NFL | 3,001 partidos (nflverse) | 0.647 | 0.642 |
+| NBA | 2,126 partidos, muestra con cierre (ESPN) | 0.662 | 0.659 |
+| NHL | 2,030 partidos, muestra con cierre | 0.650 | 0.649 |
+| MLB | 4,789 partidos, muestra con cierre | 0.676 | 0.675 |
+| Tenis ATP | 11,427 partidos (TennisMyLife) | 0.625 | 0.621 |
+| Fórmula 1 | 93 carreras | 0.257 | 0.245 |
+| Líneas por jugador | ~10,000 casos NBA y NHL | 0.641 / 0.570 | 0.638 / 0.567 |
+
+En todos los deportes con momios, la estadística sola predijo peor que las casas. Sin calibrar: UFC, boxeo y las líneas de NFL y MLB.
+
+## Caché
+
+Memoria y disco siempre; Netlify guarda las respuestas 30–120 s; opcionalmente [Upstash](https://upstash.com) (`UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN`) para que sobreviva a los reinicios.
 
 ## Fuentes (gratis, sin registro)
 

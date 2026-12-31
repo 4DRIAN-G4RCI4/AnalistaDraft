@@ -94,9 +94,9 @@ test('corners/tarjetas/tiros: binomial negativa coherente y más variable que Po
   const L = { favor: { corners: 6, tarjetas: 2, tirosPuerta: 5, tiros: 14 }, contra: { corners: 4, tarjetas: 2, tirosPuerta: 3, tiros: 10 } };
   const V = { favor: { corners: 4, tarjetas: 2.5, tirosPuerta: 3, tiros: 10 }, contra: { corners: 5, tarjetas: 1.5, tirosPuerta: 4, tiros: 12 } };
   const e = conteoEsperado(L, V, 'corners');
-  // con 5 partidos se acerca a lo típico (5 corners): (6+4)/2=5.5 sin suavizar
-  assert.ok(e.local > 5 && e.local < 5.5);
-  assert.ok(e.visita > 4 && e.visita < 5);
+  // se acerca a lo típico (4.9 corners) y el local genera 12% más, el visitante 12% menos
+  assert.ok(e.local > 5.5 && e.local < 5.9);
+  assert.ok(e.visita > 3.8 && e.visita < 4.4);
   const p = mercadosConteo('corners', e);
   assert.ok(Math.abs(p['Más de 9.5 corners'] + p['Menos de 9.5 corners'] - 1) < 1e-12);
   assert.ok(p['Más de 7.5 corners'] > p['Más de 11.5 corners']);

@@ -24,8 +24,16 @@ function ipCliente(req) {
   const xff = req.headers['x-forwarded-for'];
   return xff ? String(xff).split(',').at(-1).trim() : req.socket.remoteAddress;
 }
+// Por Netlify muchos visitantes llegan con la misma IP de borde: se distingue a cada uno por la que
+// Netlify anota. Esa cabecera se puede falsificar, así que la IP de borde conserva un tope global.
+const TOPE_POR_ORIGEN = 3000;
 function excedeLimite(req) {
   const ip = ipCliente(req);
+  const visitante = req.headers['x-nf-client-connection-ip'];
+  if (!visitante) return excede(ip, LIMITE_POR_MINUTO);
+  return excede(ip, TOPE_POR_ORIGEN) || excede(`${ip}|${String(visitante).slice(0, 60)}`, LIMITE_POR_MINUTO);
+}
+function excede(ip, limite) {
   const ahora = Date.now();
   const c = consultas.get(ip);
   if (!c || ahora - c.desde > 60e3) {
@@ -37,7 +45,7 @@ function excedeLimite(req) {
     consultas.set(ip, { desde: ahora, n: 1 });
     return false;
   }
-  return ++c.n > LIMITE_POR_MINUTO;
+  return ++c.n > limite;
 }
 const MEDIA_DEFAULT = 1.35; // goles por equipo por partido cuando la tabla aún no tiene partidos
 const MIN_PARTIDOS_STATS = 3; // con menos partidos con estadísticas, no se estiman corners/tarjetas/tiros
@@ -281,8 +289,20 @@ const enviar = (res, code, data) => {
   res.end(JSON.stringify(data));
 };
 
+// Netlify guarda en su borde las respuestas correctas: muchas visitas iguales no llegan a Render.
+function cacheDeBorde(res, ruta) {
+  const segundos = /envivo|\/partido$/.test(ruta) ? 30 : 120;
+  const original = res.writeHead.bind(res);
+  res.writeHead = (codigo, cabeceras = {}) => original(codigo, codigo !== 200 ? cabeceras : {
+    ...cabeceras,
+    'netlify-cdn-cache-control': `public, durable, s-maxage=${segundos}, stale-while-revalidate=600`,
+    'netlify-vary': 'query',
+  });
+}
+
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
+  if (url.pathname.startsWith('/api/')) cacheDeBorde(res, url.pathname);
   try {
     if (req.method !== 'GET' && req.method !== 'HEAD') return enviar(res, 405, { error: 'Método no permitido' });
     if (url.pathname.startsWith('/api/') && excedeLimite(req)) return enviar(res, 429, { error: 'Demasiadas consultas, espera un minuto.' });
