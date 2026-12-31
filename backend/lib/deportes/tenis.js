@@ -1,6 +1,6 @@
 // Tenis ATP y WTA. ESPN no publica momios de tenis, así que la probabilidad sale de la estadística
 // (Elo de 12 meses + puntos del ranking + superficie). Si la persona captura el momio de su casa,
-// se combina 70/30 como en los demás deportes.
+// casi todo el peso lo lleva el mercado, como en los demás deportes.
 import { memo } from '../datos.js';
 import { espn, partidosTML } from './fuentes.js';
 import { eventos } from './kalshi.js';
@@ -377,7 +377,7 @@ function analizarTenis(circuito, p, ctx, { detalle = false, momios = [null, null
   if (h2h.total) fuertes.push(`Entre ellos en 12 meses: ${a.nombre} ${h2h.a} - ${h2h.total - h2h.a} ${b.nombre}.`);
   if (datosPocos) alertas.push('Pocos partidos registrados de alguno de los dos: la probabilidad es menos confiable.');
   if (kalshi != null) fuertes.push(`El mercado Kalshi da ${pct(kalshi)} a ${a.nombre}.`);
-  if (casa == null) alertas.push('Sin mercado publicado: captura el momio de tu casa para que pese 70% en el cálculo.');
+  if (casa == null) alertas.push('Sin mercado publicado: captura el momio de tu casa para que pese 95% en el cálculo.');
   const nivel = datosPocos ? 'baja' : pfav >= 0.72 ? 'alta' : pfav >= 0.6 ? 'media' : 'baja';
 
   let lista = [{ grupo: 'Ganador', mercado: `Gana ${a.nombre}`, prob, cuota: momios[0] }, { grupo: 'Ganador', mercado: `Gana ${b.nombre}`, prob: 1 - prob, cuota: momios[1] }];

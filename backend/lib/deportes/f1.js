@@ -4,7 +4,7 @@ import { memo } from '../datos.js';
 import { espn } from './fuentes.js';
 import { eventos } from './kalshi.js';
 import { armarResumen } from './resumen.js';
-import { PESO_CASAS, acotar, redondear } from './mate.js';
+import { acotar, redondear } from './mate.js';
 
 const RUTA = '/site/v2/sports/racing/f1';
 const foto = id => `https://a.espncdn.com/i/headshots/rpm/players/full/${id}.png`;
@@ -121,7 +121,8 @@ export async function analizarCarrera(carrera, previas) {
   const mercado = carrera.estado === 'pre' ? await mercadoCarrera(carrera) : null;
   const pilotos = sim.pilotos.map(p => {
     const k = mercado?.get(p.nombre.split(' ').at(-1).toLowerCase());
-    const gana = k == null ? p.gana : PESO_CASAS * k + (1 - PESO_CASAS) * p.gana;
+    // en F1 no hay momios históricos para medir el peso: 70% Kalshi, 30% simulación
+    const gana = k == null ? p.gana : 0.7 * k + 0.3 * p.gana;
     return { ...p, foto: foto(p.id), gana: redondear(gana, 4), podio: redondear(Math.max(p.podio, gana), 4), media: redondear(p.media, 1) };
   });
   const lista = [];
