@@ -4,7 +4,16 @@ Analista de fútbol gratuito: partidos, tabla, forma, valor de plantilla, notici
 
 > Probabilidades estimadas con datos públicos. **Ninguna apuesta es 100% segura.** Es información, no asesoría de apuestas.
 
-## Qué hace
+## Cuatro deportes
+
+Arriba se elige **Fútbol**, **NBA**, **Fútbol Americano (NFL)** o **Tenis (ATP y WTA)**.
+
+- **NBA y NFL:** ganador, hándicap, puntos totales y por equipo, mitades y cuartos, margen de victoria; líneas por jugador "más o menos" y "X o más" (puntos, rebotes, asistencias, triples, combinados, doble-doble; yardas, touchdowns, recepciones, pateo, tacleadas) con foto, promedios y sus últimos 10 partidos contra la línea; bajas, videos, marcador en vivo, tablas y líderes.
+- **Tenis:** ganador, 1er set, marcador en sets, total y hándicap de juegos, desempate y aces (ATP), con ranking, forma, superficie y saque. ESPN no publica momios de tenis: se puede capturar el de tu casa y pesa 70%.
+
+Fuentes de estos deportes: ESPN (partidos, momios y líneas de DraftKings, predictor, estadísticas), Sleeper (lesiones) y [TennisMyLife](https://stats.tennismylife.org) (saque y aces). El código está en `backend/lib/deportes/` y `frontend/src/deportes/`.
+
+## Qué hace (fútbol)
 
 - **Partidos** de 14 ligas: Liga MX, Premier League, LaLiga, Serie A, Bundesliga, Ligue 1, Champions League, Europa League, Conference League, Eredivisie, Saudi Pro League, MLS, Liga Argentina y Brasileirão (hoy, en vivo o próximos 3, 7 o 14 días).
 - **En vivo:** marcador, estadísticas, alineaciones y sugerencias que toman en cuenta el tiempo que queda y las expulsiones.

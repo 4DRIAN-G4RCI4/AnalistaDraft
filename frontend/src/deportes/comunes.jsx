@@ -1,0 +1,209 @@
+// Piezas compartidas por las pantallas de NBA, NFL y tenis.
+import { useCallback, useEffect, useState } from "react";
+import { pedir, guardar, leerGuardado } from "../hooks/useAnalisis";
+import { momio, pct } from "../format";
+import AddButton from "../components/AddButton";
+import Icono from "../components/Icono";
+
+const memoria = new Map();
+
+// Pide una ruta de la API. Si responde "pendiente" (el servidor sigue calculando) vuelve a preguntar;
+// con `cada` se actualiza sola (marcadores en vivo).
+export function useRecurso(url, { cada = 0, guardarlo = false } = {}) {
+  const [estado, setEstado] = useState(() => ({ url, data: memoria.get(url) ?? (guardarlo ? leerGuardado(url) : null), error: null }));
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    if (!url) return;
+    const ctrl = new AbortController();
+    let timer;
+    setEstado({ url, data: memoria.get(url) ?? (guardarlo ? leerGuardado(url) : null), error: null });
+    const cargar = async (intento = 0) => {
+      try {
+        const j = await pedir(url, ctrl.signal, () => {});
+        if (j?.pendiente) {
+          if (intento > 20) throw new Error("El servidor está tardando demasiado. Intenta de nuevo en un momento.");
+          timer = setTimeout(() => cargar(intento + 1), 4000);
+          return;
+        }
+        memoria.set(url, j);
+        if (guardarlo) guardar(url, j);
+        setEstado({ url, data: j, error: null });
+        if (cada) timer = setTimeout(cargar, cada);
+      } catch (e) {
+        if (e.name === "AbortError") return;
+        setEstado((s) => ({ ...s, error: e.message }));
+        if (cada) timer = setTimeout(cargar, cada);
+      }
+    };
+    cargar();
+    return () => {
+      ctrl.abort();
+      clearTimeout(timer);
+    };
+  }, [url, version, cada, guardarlo]);
+
+  const refrescar = useCallback(() => setVersion((v) => v + 1), []);
+  // al cambiar de url no se muestra por un instante lo de la anterior
+  return { ...(estado.url === url ? estado : { data: null, error: null }), refrescar };
+}
+
+export function Cargando({ texto = "Analizando…", detalle = "La primera vez se descargan las estadísticas; puede tardar hasta un minuto." }) {
+  return (
+    <div className="panel state" role="status" aria-busy="true">
+      <div className="server-wake-spinner" />
+      <span className="state-title">{texto}</span>
+      <span className="state-desc">{detalle}</span>
+    </div>
+  );
+}
+
+export function Vacio({ titulo, children }) {
+  return (
+    <div className="panel state">
+      <span className="state-title">{titulo}</span>
+      <span className="state-desc">{children}</span>
+    </div>
+  );
+}
+
+export function Falla({ error, onReintentar }) {
+  return (
+    <div className="panel state state-error" role="alert">
+      <span className="state-icon"><Icono nombre="alerta" size={20} /></span>
+      <span className="state-title">No se pudo cargar</span>
+      <span className="state-desc">{error}</span>
+      {onReintentar && <button type="button" className="btn btn-secondary" onClick={onReintentar}>Reintentar</button>}
+    </div>
+  );
+}
+
+const iniciales = (n = "") => n.split(/\s+/).map((x) => x[0]).filter(Boolean).slice(0, 2).join("");
+
+// Foto del jugador; si ESPN no la tiene, su monograma (y la bandera o el escudo, si se pasa).
+export function Foto({ src, nombre, size = 48, insignia }) {
+  const [fallo, setFallo] = useState(null);
+  return (
+    <span className="foto" style={{ width: size, height: size }}>
+      {src && fallo !== src ? (
+        <img src={src} alt="" loading="lazy" onError={() => setFallo(src)} />
+      ) : (
+        <span className="foto-ph" style={{ fontSize: size * 0.34 }} aria-hidden="true">{iniciales(nombre)}</span>
+      )}
+      {insignia && <img className="foto-insignia" src={insignia} alt="" loading="lazy" />}
+    </span>
+  );
+}
+
+export function Logo({ src, nombre, size = 44 }) {
+  return src ? (
+    <img className="logo-eq" src={src} alt="" width={size} height={size} loading="lazy" />
+  ) : (
+    <span className="foto-ph logo-eq" style={{ width: size, height: size }} aria-hidden="true">{iniciales(nombre)}</span>
+  );
+}
+
+// Barra de probabilidad de dos lados.
+export function Duelo({ izquierda, derecha, prob }) {
+  return (
+    <div className="duelo" role="img" aria-label={`${izquierda} ${pct(prob)}, ${derecha} ${pct(1 - prob)}`}>
+      <div className="duelo-textos">
+        <span><b>{pct(prob)}</b> {izquierda}</span>
+        <span>{derecha} <b>{pct(1 - prob)}</b></span>
+      </div>
+      <div className="duelo-barra">
+        <i style={{ width: `${prob * 100}%` }} />
+        <i style={{ width: `${(1 - prob) * 100}%` }} />
+      </div>
+    </div>
+  );
+}
+
+export const seleccion = (p, mercado, prob, cuota = null) => ({ partidoId: p.id, partido: p.titulo, fecha: p.fecha, mercado, prob, cuota });
+
+export function Paga({ cuota, prob }) {
+  return <span className="reco-paga">{cuota ? `paga ${momio(cuota)}` : `justa ${momio(1 / prob)}`}</span>;
+}
+
+// Una fila "selección + probabilidad + pago + agregar".
+export function FilaMercado({ p, x, boleto, detalle }) {
+  return (
+    <li className="fila-mercado">
+      <span className="fila-texto">
+        <span>{x.mercado}</span>
+        {detalle && <small className="muted">{detalle}</small>}
+      </span>
+      <span className="fila-lado">
+        <span className={`prob-chip ${x.prob < 0.55 ? "riesgo" : ""}`}>{pct(x.prob)}</span>
+        <Paga cuota={x.cuota} prob={x.prob} />
+        <AddButton boleto={boleto} sel={seleccion(p, x.mercado, x.prob, x.cuota)} />
+      </span>
+    </li>
+  );
+}
+
+export function ParlaysDelPartido({ p, boleto }) {
+  return p.resumen.parlays.length ? (
+    <div className="parlay-grid">
+      {p.resumen.parlays.map((pl) => (
+        <section key={pl.nombre} className={`panel parlay ${pl.nombre === "Factible" ? "parlay-destacado" : ""}`}>
+          <div className="panel-head">
+            <h2>Parlay {pl.nombre}</h2>
+            <span className="panel-sub">{pl.piernas.length} selecciones</span>
+          </div>
+          <p className="parlay-desc">{pl.descripcion}</p>
+          <ul className="lista-mercados">
+            {pl.piernas.map((x) => <FilaMercado key={x.mercado} p={p} x={x} boleto={boleto} />)}
+          </ul>
+          <div className="parlay-total">
+            <div>
+              <span className="market-overview-label">Probabilidad combinada</span>
+              <span className="parlay-prob">{pct(pl.prob)}</span>
+            </div>
+            <div className="parlay-odds">
+              <span>Cuota justa <b>{momio(1 / pl.prob)}</b></span>
+              {pl.cuotaCasa && <span>Casa aprox. <b>{momio(pl.cuotaCasa)}</b></span>}
+            </div>
+          </div>
+          <button type="button" className="btn btn-secondary" onClick={() => boleto.agregar(...pl.piernas.map((x) => seleccion(p, x.mercado, x.prob, x.cuota)))}>
+            <Icono nombre="mas" size={14} /> Agregar todo al simulador
+          </button>
+          <p className="muted nota-chica">Son del mismo partido y están relacionadas: la probabilidad real puede variar y tu casa calcula su propio momio.</p>
+        </section>
+      ))}
+    </div>
+  ) : null;
+}
+
+export function Pestanas({ opciones, activa, onElegir, etiqueta }) {
+  return (
+    <div className="news-filter-bar pestanas" role="group" aria-label={etiqueta}>
+      {opciones.map(([id, texto]) => (
+        <button key={id} type="button" aria-pressed={activa === id} className={`coin-filter-chip ${activa === id ? "active" : ""}`} onClick={() => onElegir(id)}>
+          {texto}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Noticias({ lista }) {
+  if (!lista?.length) return null;
+  return (
+    <section className="panel">
+      <div className="panel-head"><h2>Noticias</h2><span className="panel-sub">ESPN (en inglés)</span></div>
+      <ul className="noticias-dep">
+        {lista.slice(0, 8).map((n) => (
+          <li key={n.titulo}>
+            {/^https:\/\//.test(n.url || "") ? (
+              <a href={n.url} target="_blank" rel="noopener noreferrer">{n.titulo}</a>
+            ) : (
+              <span>{n.titulo}</span>
+            )}
+            {n.resumen && <small className="muted">{n.resumen}</small>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

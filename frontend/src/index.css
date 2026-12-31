@@ -4337,7 +4337,7 @@ body {
   flex-basis: 100%;
 }
 
-.news-filter-bar .coin-filter-chip:first-child:not(.active) {
+.news-filter-bar:not(.pestanas) .coin-filter-chip:first-child:not(.active) {
   color: var(--down);
   border-color: color-mix(in srgb, var(--down) 45%, var(--border));
 }
