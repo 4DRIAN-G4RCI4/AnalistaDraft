@@ -1,5 +1,5 @@
 // NBA y NFL. Mismo método que en fútbol: puntos esperados por estadística, ajustados a lo que pagan las casas
-// (70% casas, 30% estadística). El margen y el total del partido se tratan como distribuciones normales.
+// (casi todo el peso lo llevan las casas; ver cfg.peso). El margen y el total del partido se tratan como distribuciones normales.
 import { memo } from '../datos.js';
 import { armarParlays } from '../modelo.js';
 import { espn } from './fuentes.js';

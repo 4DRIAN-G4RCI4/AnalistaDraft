@@ -4,6 +4,7 @@ import { phi, phiInv, probMasConteo, probCasa } from './mate.js';
 import { DEPORTES, puntosMercado, puntosEstadistica, mercadosPartido, probVivo, partidoDe } from './equipos.js';
 import { agrupar, evaluarLinea, TIPOS, mejoresProps } from './props.js';
 import { juegoAlSaque, marcadoresSet, ajustarSaque, mercadosTenis, probPartido, calcularElo } from './tenis.js';
+import { ajustarPorEdad, metodos } from './ufc.js';
 
 const cerca = (a, b, tol = 0.01) => assert.ok(Math.abs(a - b) <= tol, `${a} no está cerca de ${b}`);
 
@@ -61,7 +62,7 @@ test('scoreboard: toma línea y momios de la casa', () => {
 
 const juego = pts => ({ fecha: '2026-12-01', rival: 'X', casa: true, g: { points: String(pts) } });
 
-test('línea por jugador: casa 70% y estadística 30%', () => {
+test('línea por jugador: manda lo que paga la casa', () => {
   const [etiqueta, valor] = TIPOS.nba['Total Points'];
   const juegos = [30, 28, 35, 22, 31, 27, 29, 33, 26, 30].map(juego);
   const parejo = evaluarLinea({ tipo: 'Total Points', etiqueta, valor, juegos, lados: [{ linea: 29.5, cuota: 1.91 }, { linea: 29.5, cuota: 1.91 }] });
@@ -113,4 +114,30 @@ test('tenis: fuerza por Elo y ranking', () => {
   const p = probPartido({ eloA: elo.get('a'), eloB: elo.get('b'), puntosA: 3000, puntosB: 500 });
   assert.ok(p > 0.75);
   cerca(p + probPartido({ eloA: elo.get('b'), eloB: elo.get('a'), puntosA: 500, puntosB: 3000 }), 1, 1e-9);
+});
+
+test('props: la racha del jugador no mueve una línea con momio', () => {
+  const [etiqueta, valor] = TIPOS.nba['Total Points'];
+  const lados = [{ linea: 6.5, cuota: 2.03 }, { linea: 6.5, cuota: 1.76 }];
+  const frio = evaluarLinea({ tipo: 'Total Points', etiqueta, valor, juegos: Array(15).fill(0).map(juego), lados });
+  const caliente = evaluarLinea({ tipo: 'Total Points', etiqueta, valor, juegos: Array(15).fill(20).map(juego), lados });
+  assert.equal(frio.probMas, caliente.probMas);
+  cerca(frio.probMas, 0.45, 0.03);
+});
+
+test('props: un momio muy alto nunca se presenta como ventaja', () => {
+  const [etiqueta, valor] = TIPOS.nhl['To Score 2+ Goals'];
+  for (const cuota of [20, 56, 101]) {
+    const m = evaluarLinea({ deporte: 'nhl', tipo: 'To Score 2+ Goals', etiqueta, valor, dist: 'si', juegos: [], lados: [{ linea: 0.5, cuota }] });
+    assert.ok(m.probMas * cuota < 1, `${cuota}: ${m.probMas}`);
+  }
+});
+
+test('ufc: el más joven sube un poco y los métodos suman 1', () => {
+  cerca(ajustarPorEdad(0.5, 30, 30), 0.5, 1e-9);
+  assert.ok(ajustarPorEdad(0.5, 25, 35) > 0.55 && ajustarPorEdad(0.5, 35, 25) < 0.45);
+  cerca(ajustarPorEdad(0.7, null, 30), 0.7, 1e-9);
+  const m = metodos({}, {}, 0.6, 3);
+  cerca(Object.values(m.a).reduce((x, y) => x + y) + Object.values(m.b).reduce((x, y) => x + y), 1, 1e-9);
+  cerca(m.porAsalto.reduce((x, y) => x + y) + m.decision, 1, 1e-9);
 });

@@ -1,6 +1,7 @@
 // UFC: cartelera y momios DraftKings de ESPN; estadísticas de cada peleador (golpeo, derribos, récord).
-// 85% mercado (casas y Kalshi) y 15% estadística. Este peso NO está calibrado con UFC: las estadísticas
-// de ESPN ya incluyen la pelea que se quisiera predecir; se usa lo visto en los demás deportes.
+// Manda el mercado (casas y Kalshi) con un pequeño ajuste por edad, medido en 1,800 peleas
+// (calibracion/ufc.js): el más joven gana algo más de lo que paga la casa. La estadística solo se usa
+// cuando no hay momios; no se pudo validar porque ESPN da la de hoy, que ya incluye la pelea.
 import { memo } from '../datos.js';
 import { espn, core } from './fuentes.js';
 import { armarResumen, parlayLista } from './resumen.js';
@@ -62,21 +63,30 @@ export function probEstadistica(a, b) {
   return acotar(1 / (1 + Math.exp(-x)), 0.15, 0.85);
 }
 
+// Probabilidad del mercado corregida por la diferencia de edad.
+export function ajustarPorEdad(casa, edadA, edadB) {
+  const p = acotar(casa, 0.02, 0.98);
+  const d = edadA && edadB ? (edadA - edadB) / 5 : 0;
+  return 1 / (1 + Math.exp(-(Math.log(p / (1 - p)) - 0.129 * d)));
+}
+
 // Cómo puede terminar: decisión, nocaut o sumisión, según cómo ha ganado y perdido cada uno.
 export function metodos(a, b, pA, asaltos) {
   const tasa = (num, den, base) => ((num ?? 0) + base * 6) / ((den ?? 0) + 6);
   const ra = a.record ?? {}, rb = b.record ?? {};
+  // en UFC los nocauts pesan más y las sumisiones menos que en el récord completo de cada peleador
   const ko = (g, p) => (tasa(g.tkos, g.wins, 0.33) + tasa(p.tkoLosses, p.losses, 0.33)) / 2;
   const sub = (g, p) => (tasa(g.submissions, g.wins, 0.2) + tasa(p.submissionLosses, p.losses, 0.2)) / 2;
   // los récords incluyen peleas regionales, con más finalizaciones que en UFC: se acercan a la media (~50%)
   const finalizaA = acotar(ko(ra, rb) + sub(ra, rb), 0.05, 0.9), finalizaB = acotar(ko(rb, ra) + sub(rb, ra), 0.05, 0.9);
   let decision = 0.5 * 0.5 + 0.5 * (1 - (pA * finalizaA + (1 - pA) * finalizaB));
-  if (asaltos === 5) decision *= 0.78;
+  if (asaltos === 5) decision *= 0.84;
   const lado = (p, g, q) => {
-    const k = ko(g, q), s = sub(g, q), fin = p * (1 - decision);
+    // al repartir, los nocauts pesan más que las sumisiones frente al récord completo de cada peleador
+    const k = 1.33 * ko(g, q), s = sub(g, q), fin = p * (1 - decision);
     return { decision: p * decision, ko: fin * k / (k + s), sumision: fin * s / (k + s) };
   };
-  const reparto = asaltos === 5 ? [0.36, 0.26, 0.17, 0.12, 0.09] : [0.52, 0.3, 0.18];
+  const reparto = asaltos === 5 ? [0.36, 0.26, 0.17, 0.12, 0.09] : [0.57, 0.27, 0.16];
   return { decision, a: lado(pA, ra, rb), b: lado(1 - pA, rb, ra), porAsalto: reparto.map(f => f * (1 - decision)) };
 }
 
@@ -111,7 +121,7 @@ export async function analizarPelea(evento, pelea) {
   const kalshi = pelea.estado === 'pre' ? await probMercado('ufc', a.nombre, b.nombre, pelea.fecha).catch(() => null) : null;
   const casas = dk != null && kalshi != null ? (dk + kalshi) / 2 : dk ?? kalshi;
   const propia = probEstadistica(pa, pb);
-  const pA = casas == null ? propia : 0.85 * casas + 0.15 * propia;
+  const pA = casas == null ? propia : ajustarPorEdad(casas, pa.edad, pb.edad);
   const met = metodos(pa, pb, pA, pelea.asaltos);
   const lista = mercadosPelea(a, b, pA, met, momios);
   const lado = (l, p) => ({ ...l, foto: foto(l.id), perfil: p });

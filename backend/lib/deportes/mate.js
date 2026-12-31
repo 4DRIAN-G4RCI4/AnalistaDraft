@@ -1,7 +1,9 @@
 // Utilidades estadísticas compartidas por NBA, NFL y tenis.
 import { distNB, decimal } from '../modelo.js';
 
-export const PESO_CASAS = 0.7; // igual que en fútbol: 70% lo que pagan las casas, 30% la estadística
+// Peso del mercado al mezclarlo con la estadística. En todo lo que se pudo medir contra momios reales,
+// la estadística sola fue peor que el mercado y casi no le sumaba.
+export const PESO_CASAS = 0.95;
 export const acotar = (x, a, b) => Math.min(b, Math.max(a, x));
 
 // Normal estándar acumulada (Abramowitz-Stegun 26.2.17, error < 1e-7)

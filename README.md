@@ -9,7 +9,7 @@ Analista de fútbol gratuito: partidos, tabla, forma, valor de plantilla, notici
 Arriba se elige **Fútbol**, **NBA**, **Fútbol Americano (NFL)**, **Tenis (ATP y WTA)**, **Béisbol (MLB)**, **Hockey (NHL)**, **Fórmula 1**, **UFC** o **Boxeo**.
 
 - **NBA y NFL:** ganador, hándicap, puntos totales y por equipo, mitades y cuartos, margen de victoria; líneas por jugador "más o menos" y "X o más" (puntos, rebotes, asistencias, triples, combinados, doble-doble; yardas, touchdowns, recepciones, pateo, tacleadas) con foto, promedios y sus últimos 10 partidos contra la línea; bajas, videos, marcador en vivo, tablas y líderes.
-- **Tenis:** ganador, 1er set, marcador en sets, total y hándicap de juegos, desempate y aces (ATP), con ranking, forma, superficie y saque. ESPN no publica momios de tenis: se puede capturar el de tu casa y pesa 70%.
+- **Tenis:** ganador, 1er set, marcador en sets, total y hándicap de juegos, desempate y aces (ATP), con ranking, forma, superficie y saque. ESPN no publica momios de tenis: se puede capturar el de tu casa y pesa 95%.
 
 - **NHL y MLB:** se calcula cada marcador posible (con tiempo extra o entradas extra): ganador, hándicap, totales, por equipo, 1er periodo / primeras 5 entradas, margen y marcador exacto; líneas por jugador (tiros a gol, puntos, goles, atajadas; hits, bases totales, jonrón, ponches del pitcher y más). En MLB pesa el abridor probable.
 - **UFC:** ganador con momio, método de victoria, asaltos y si llega a decisión, con la comparativa de cada peleador.
@@ -47,9 +47,15 @@ Los modelos se comparan contra resultados reales (`backend/calibracion/`, se cor
 | MLB | 4,789 partidos, muestra con cierre | 0.676 | 0.675 |
 | Tenis ATP | 11,427 partidos (TennisMyLife) | 0.625 | 0.621 |
 | Fórmula 1 | 93 carreras | 0.257 | 0.245 |
-| Líneas por jugador | ~10,000 casos NBA y NHL | 0.641 / 0.570 | 0.638 / 0.567 |
+| Líneas por jugador NBA | 13,915 líneas reales de DraftKings | 0.692 | 0.686 |
+| Líneas por jugador NHL | 7,962 líneas reales | 0.657 | 0.655 |
+| Líneas por jugador MLB | 22,402 líneas reales | 0.603 | 0.600 |
+| Líneas por jugador NFL | 6,403 líneas reales (sin momio) | 0.697 | 0.691 |
+| UFC (ganador)* | 1,800 peleas con momio | 0.594 | 0.593 |
 
-En todos los deportes con momios, la estadística sola predijo peor que las casas. Sin calibrar: UFC, boxeo y las líneas de NFL y MLB.
+En todos los deportes con momios, la estadística sola predijo peor que las casas; en las líneas por jugador no sumaba nada, así que ahí se muestra pero no mueve la probabilidad.
+
+\* En UFC, el momio solo da 0.599 sobre las 1,800 peleas y el ajuste por edad lo baja en la mitad de prueba de 0.594 a 0.593; la estadística de golpeo no se puede validar (ESPN solo da la actual). Las líneas "X o más" y "anota" tienen su propia corrección. Sin calibrar: boxeo, líneas de equipo por mitad o cuarto y goleadores de fútbol.
 
 ## Caché
 

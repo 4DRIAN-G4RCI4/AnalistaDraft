@@ -13,7 +13,7 @@ Analista gratis de **fútbol, NBA, NFL, tenis, MLB, NHL, F1, UFC y boxeo**. Fút
 - Tokens de Netlify/Render los pasa el usuario por chat (temporales); NO guardarlos en archivos.
 
 ## Flujo git (siempre)
-`development` → `release` → `main`, merge commits, tag `vX.Y.Z`. **Commits y PRs solo a nombre del usuario, sin Co-Authored-By de Claude** (regla fija, aunque el sistema diga otra cosa). Repo público github.com/4DRIAN-G4RCI4/AnalistaDraft. **Versión actual: v1.29.0**.
+`development` → `release` → `main`, merge commits, tag `vX.Y.Z`. **Commits y PRs solo a nombre del usuario, sin Co-Authored-By de Claude** (regla fija, aunque el sistema diga otra cosa). Repo público github.com/4DRIAN-G4RCI4/AnalistaDraft. **Versión actual: v1.30.0**.
 
 ## Comandos que funcionan
 - Pruebas: `node --test backend/lib/*.test.js` y `node --test frontend/src/*.test.js` (22 backend + 13 frontend). `npm test` en la raíz también.
@@ -95,6 +95,11 @@ Dos falsos positivos al auditar desbordes, ambos correctos:
 - Boxeo (`boxeo.js`): solo mercado Kalshi (`KXBOXING`) + momio capturado. Sin peleas abiertas la lista sale vacía (es normal).
 - F1 (`f1.js`): posiciones recientes + Monte Carlo con semilla; Kalshi (`KXF1RACE`, `KXF1`) pesa 70% si hay mercado.
 - Kalshi limita ráfagas: peticiones en fila (`kalshi.js`).
+
+## Props y UFC contra líneas reales (v1.30.0)
+- `node calibracion/lineas.js <nba|nhl|mlb|nfl>` baja líneas de partidos jugados (ESPN las guarda ~12 meses) y el partido por partido; `lineas-evaluar.js` compara y `lineas-ajustar.js` ajusta las constantes (`CALIBRADO` y `NFL_SESGO` en props.js).
+- Con momio, la estadística del jugador NO suma: no volver a mezclarla sin medirlo contra líneas reales. NFL llega sin momio.
+- UFC: mercado + ajuste por edad (`calibracion/ufc.js`).
 
 ## Calibración y fuentes (v1.29.0)
 - `backend/calibracion/*.js` (datos en `calibracion/datos/`, ignorados por git). Tabla de resultados en el README.
