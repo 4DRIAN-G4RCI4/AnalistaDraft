@@ -13,7 +13,7 @@ Analista gratis de **fútbol, NBA, NFL, tenis, MLB, NHL, F1, UFC y boxeo**. Fút
 - Tokens de Netlify/Render los pasa el usuario por chat (temporales); NO guardarlos en archivos.
 
 ## Flujo git (siempre)
-`development` → `release` → `main`, merge commits, tag `vX.Y.Z`. **Commits y PRs solo a nombre del usuario, sin Co-Authored-By de Claude** (regla fija, aunque el sistema diga otra cosa). Repo público github.com/4DRIAN-G4RCI4/AnalistaDraft. **Versión actual: v1.35.0**.
+`development` → `release` → `main`, merge commits, tag `vX.Y.Z`. **Commits y PRs solo a nombre del usuario, sin Co-Authored-By de Claude** (regla fija, aunque el sistema diga otra cosa). Repo público github.com/4DRIAN-G4RCI4/AnalistaDraft. **Versión actual: v1.36.0**.
 
 ## Comandos que funcionan
 - Pruebas: `node --test backend/lib/*.test.js` y `node --test frontend/src/*.test.js` (22 backend + 13 frontend). `npm test` en la raíz también.
@@ -129,3 +129,9 @@ Dos falsos positivos al auditar desbordes, ambos correctos:
 - Idea futura: que el sitio no se pueda clonar (solo un repo privado logra algo parecido).
 - Strix pentest: no corrió (falta LLM key propia + disco). Pentest manual hecho; el hallazgo (POST/DELETE en API) se corrigió en v1.14.1.
 - **Sin probar en un teléfono físico**: todo se ha verificado con Chromium emulando móvil.
+
+## Partido en vivo: progreso y parlays nuevos (v1.36.0)
+
+- La página en vivo muestra sin tocar nada el progreso del parlay prepartido y el de las selecciones del boleto.
+- `backend/lib/parlaysVivo.js` arma parlays según marcador y minuto (`enVivo` en `/api/partido`). Goles: probabilidad conjunta exacta. Corners, tarjetas y tiros en vivo: SIN calibrar.
+- Probado en navegador con un partido de Render y marcador simulado; falta verlo con un partido real en juego.

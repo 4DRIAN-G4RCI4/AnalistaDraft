@@ -86,6 +86,8 @@ export default function ParlayPartidoCard({ parlay: rawParlay, p, boleto, vivo =
                   <><span className="vivo-punto" aria-hidden="true" /> Sigue vivo</>
                 )}
               </span>
+            ) : parlay.subtitulo ? (
+              parlay.subtitulo
             ) : parlay.tipo === "factible" ? (
               "5 selecciones · Menor riesgo"
             ) : (

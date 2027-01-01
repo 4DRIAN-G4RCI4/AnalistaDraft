@@ -74,7 +74,7 @@ export function mercados(gl, gv) {
 // ---------- corners, tarjetas y tiros ----------
 // Binomial negativa: como Poisson pero con más variación, porque corners, tarjetas y tiros varían
 // más que los goles. varianza = DISPERSION × media.
-const DISPERSION = { corners: 1.3, tarjetas: 1.1, tirosPuerta: 1.03, tiros: 1.2 };
+export const DISPERSION = { corners: 1.3, tarjetas: 1.1, tirosPuerta: 1.03, tiros: 1.2 };
 const NOMBRE = { corners: 'corners', tarjetas: 'tarjetas', tirosPuerta: 'tiros a puerta', tiros: 'tiros' };
 const LINEAS_CONTEO = {
   corners: { total: [7.5, 8.5, 9.5, 10.5, 11.5], equipo: [2.5, 3.5, 4.5, 5.5, 6.5] },
@@ -183,33 +183,42 @@ const ORDEN_TIEMPOS = [
 // ---------- en vivo ----------
 // Goles que faltan = goles esperados del partido × fracción de tiempo que queda (Poisson); se suman al marcador.
 // shortcut: no considera expulsiones ni que el que va perdiendo ataque más; mejorar con estadísticas en vivo.
-export function mercadosVivo(gl, gv, golesL, golesV, jugado) {
+// Cada marcador final posible [local, visita, probabilidad] desde el marcador y el minuto actuales.
+export function marcadoresFinales(gl, gv, golesL, golesV, jugado) {
   const f = Math.max(0.03, (90 - jugado) / 90); // en el descuento siempre queda algo
   const [L, V] = [gl * f, gv * f].map(l => Array.from({ length: MAX_GOLES + 1 }, (_, k) => pois(k, l)));
-  const total0 = golesL + golesV;
-  const p = { 'Gana Local': 0, 'Empate': 0, 'Gana Visita': 0, 'Otro gol': 0, 'Anota Local': 0, 'Anota Visita': 0, 'Ambos anotan': 0 };
-  const masDe = {};
+  const filas = [];
   let suma = 0;
   for (let l = 0; l <= MAX_GOLES; l++) {
     for (let v = 0; v <= MAX_GOLES; v++) {
       // la corrección de marcadores bajos solo aplica si todavía van 0-0
       const x = L[l] * V[v] * (golesL + golesV === 0 ? ajusteBajos(l, v, gl * f, gv * f) : 1);
       suma += x;
-      const a = golesL + l, b = golesV + v;
-      p[a > b ? 'Gana Local' : a < b ? 'Gana Visita' : 'Empate'] += x;
-      if (l + v > 0) p['Otro gol'] += x;
-      if (l > 0) p['Anota Local'] += x;
-      if (v > 0) p['Anota Visita'] += x;
-      if (a > 0 && b > 0) p['Ambos anotan'] += x;
-      for (let n = total0; n <= total0 + 3; n++) if (a + b > n + 0.5) masDe[n] = (masDe[n] ?? 0) + x;
+      filas.push([golesL + l, golesV + v, x]);
     }
   }
-  for (const k of Object.keys(p)) p[k] /= suma;
+  for (const fila of filas) fila[2] /= suma;
+  return filas;
+}
+
+export function mercadosVivo(gl, gv, golesL, golesV, jugado) {
+  const f = Math.max(0.03, (90 - jugado) / 90);
+  const total0 = golesL + golesV;
+  const p = { 'Gana Local': 0, 'Empate': 0, 'Gana Visita': 0, 'Otro gol': 0, 'Anota Local': 0, 'Anota Visita': 0, 'Ambos anotan': 0 };
+  const masDe = {};
+  for (const [a, b, x] of marcadoresFinales(gl, gv, golesL, golesV, jugado)) {
+    p[a > b ? 'Gana Local' : a < b ? 'Gana Visita' : 'Empate'] += x;
+    if (a + b > total0) p['Otro gol'] += x;
+    if (a > golesL) p['Anota Local'] += x;
+    if (b > golesV) p['Anota Visita'] += x;
+    if (a > 0 && b > 0) p['Ambos anotan'] += x;
+    for (let n = total0; n <= total0 + 3; n++) if (a + b > n + 0.5) masDe[n] = (masDe[n] ?? 0) + x;
+  }
   p['Local o empate'] = p['Gana Local'] + p.Empate;
   p['Visita o empate'] = p['Gana Visita'] + p.Empate;
   for (let n = total0; n <= total0 + 3; n++) {
-    p[`Más de ${n + 0.5} goles`] = (masDe[n] ?? 0) / suma;
-    p[`Menos de ${n + 0.5} goles`] = 1 - (masDe[n] ?? 0) / suma;
+    p[`Más de ${n + 0.5} goles`] = masDe[n] ?? 0;
+    p[`Menos de ${n + 0.5} goles`] = 1 - (masDe[n] ?? 0);
   }
   if (golesL > 0 && golesV > 0) delete p['Ambos anotan']; // ya se cumplió: no es apuesta
   return { probs: p, quedan: { local: gl * f, visita: gv * f } };
