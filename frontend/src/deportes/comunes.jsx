@@ -1,4 +1,7 @@
 // Piezas compartidas por las pantallas de NBA, NFL y tenis.
+import { explicar } from "../explicar";
+import { ExplicaParlay } from "../components/Explica";
+import AnalisisIA from "../components/AnalisisIA";
 import { useCallback, useEffect, useState } from "react";
 import { pedir, guardar, leerGuardado } from "../hooks/useAnalisis";
 import { momio, pct, chica } from "../format";
@@ -141,11 +144,12 @@ export function Paga({ cuota, prob }) {
 }
 
 // Una fila "selección + probabilidad + pago + agregar".
-export function FilaMercado({ p, x, boleto, detalle }) {
+export function FilaMercado({ p, x, boleto, detalle, simple = Boolean(detalle) }) {
   return (
     <li className="fila-mercado">
       <span className="fila-texto">
         <span>{x.mercado}</span>
+        {simple && explicar(x.mercado) && <small className="leg-explica">{explicar(x.mercado)}</small>}
         {detalle && <small className="muted">{detalle}</small>}
       </span>
       <span className="fila-lado">
@@ -168,7 +172,7 @@ export function ParlaysDelPartido({ p, boleto }) {
           </div>
           <p className="parlay-desc">{pl.descripcion}</p>
           <ul className="lista-mercados">
-            {pl.piernas.map((x) => <FilaMercado key={x.mercado} p={p} x={x} boleto={boleto} />)}
+            {pl.piernas.map((x) => <FilaMercado key={x.mercado} p={p} x={x} boleto={boleto} simple />)}
           </ul>
           <div className="parlay-total">
             <div>
@@ -180,10 +184,19 @@ export function ParlaysDelPartido({ p, boleto }) {
               {pl.cuotaCasa && <span>Casa aprox. <b>{momio(pl.cuotaCasa)}</b></span>}
             </div>
           </div>
+          <ExplicaParlay prob={pl.prob} cuota={pl.cuotaCasa || 1 / pl.prob} />
           <button type="button" className="btn btn-secondary" onClick={() => boleto.agregar(...pl.piernas.map((x) => seleccion(p, x.mercado, x.prob, x.cuota)))}>
             <Icono nombre="mas" size={14} /> Agregar todo al simulador
           </button>
           <p className="muted nota-chica">Son del mismo partido y están relacionadas: la probabilidad real puede variar y tu casa calcula su propio momio.</p>
+          {p.estado === "in" && <p className="alert-text nota-chica">El partido ya empezó: estas probabilidades son de antes del inicio.</p>}
+          <AnalisisIA
+            etiqueta="Analizar parlay con IA"
+            titulo={`Parlay ${pl.nombre}: ${p.titulo ?? p.nombre ?? "Evento"}`}
+            deporte={p.deporte ?? ""}
+            selecciones={pl.piernas.map((x) => ({ partido: p.titulo ?? p.nombre ?? "Evento", mercado: x.mercado, prob: x.prob, cuota: x.cuota ?? null }))}
+            datos={p.estado === "in" ? [`El partido va en vivo: ${p.visita.nombre} ${p.visita.marcador}, ${p.local.nombre} ${p.local.marcador} (${p.detalle}). Las probabilidades son de antes del inicio.`] : []}
+          />
         </section>
       ))}
     </div>

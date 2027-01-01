@@ -80,6 +80,10 @@ Sin calibrar: boxeo (no hay datos), el partido en vivo y Fórmula 1 contra momio
 - **Avisos:** apuesta ganada, perdida, selección cumplida y valor nuevo. Solo con la app abierta o instalada en segundo plano (no hay servidor de notificaciones).
 - **Idioma:** español o inglés, con el botón de la barra. `frontend/src/i18n/en.js` traduce lo que se pinta en pantalla; una frase nueva se agrega ahí.
 
+## Para quien empieza
+
+Cada selección de un parlay o recomendada dice en palabras simples qué tiene que pasar (`frontend/src/explicar.js`); hay una guía de términos al final de la portada, la explicación de los números de cada partido y de las tablas. Cada partido de NBA, NFL, NHL y MLB muestra el total de los dos en grande, la tabla de posiciones de sus equipos y los parlays Factible y Soñador (sin selecciones que se contradigan), con su botón de IA.
+
 ## Análisis con IA
 
 El botón **Analizar con IA** (partidos, peleas, carreras y el boleto) manda los datos de la pantalla y los titulares recientes a modelos gratuitos. **No necesita claves ni cuentas**: usa el acceso anónimo de [Kilo Gateway](https://kilo.ai/docs/gateway/usage-and-billing) (200 peticiones por hora por IP) y de respaldo Pollinations. El modelo corre en el proveedor, así que no gasta memoria del servidor. No cambia ninguna probabilidad.

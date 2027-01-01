@@ -4,7 +4,7 @@ import { memo } from '../datos.js';
 import { armarParlays } from '../modelo.js';
 import { espn } from './fuentes.js';
 import { modelarGoles, vivoGoles } from './goles.js';
-import { armarResumen } from './resumen.js';
+import { armarResumen, compatibles } from './resumen.js';
 import { probMercado } from './mercado.js';
 import { completarAbridores } from './mlboficial.js';
 import { phi, phiInv, PESO_CASAS, acotar, media5, probCasa, dec, redondear } from './mate.js';
@@ -279,7 +279,8 @@ export function analisisPartido(partido, mercadosLista, ctx) {
     const d = unidad === 'puntos' ? 0 : 1;
     return `Marcador esperado ${((total + margen) / 2).toFixed(d)}-${((total - margen) / 2).toFixed(d)}.`;
   };
-  return armarResumen(partido, mercadosLista, { fuertes, alertas, razonDe, hayMomios: Boolean(partido.momios) });
+  const cabe = compatibles(partido, { margen, total, sdMargen: ctx.sdMargen, sdTotal: ctx.sdTotal });
+  return armarResumen(partido, mercadosLista, { fuertes, alertas, razonDe, hayMomios: Boolean(partido.momios), cabe });
 }
 
 // Partido + todo su análisis.
@@ -293,7 +294,7 @@ export async function analizarPartido(deporte, partido, tabla) {
   const kalshi = p.estado === 'pre' ? await probMercado(deporte, p.local.nombre, p.visita.nombre, p.fecha).catch(() => null) : null;
   const m = cfg.modelo === 'goles' ? modelarGoles(cfg, p, tl, tv, kalshi) : modelarPuntos(cfg, p, tl, tv, res, kalshi);
   const { margen, total, lista } = m;
-  const analisis = analisisPartido(p, lista, { margen, total, tl, tv, lesiones: res?.lesiones, unidad: cfg.unidad });
+  const analisis = analisisPartido(p, lista, { margen, total, tl, tv, lesiones: res?.lesiones, unidad: cfg.unidad, sdMargen: cfg.modelo === 'goles' ? 0 : cfg.sdMargen, sdTotal: cfg.sdTotal });
   return {
     ...p, deporte, titulo: `${p.visita.nombre} @ ${p.local.nombre}`,
     esperado: { local: redondear((total + margen) / 2, 1), visita: redondear((total - margen) / 2, 1), margen: redondear(margen, 1), total: redondear(total, 1) },

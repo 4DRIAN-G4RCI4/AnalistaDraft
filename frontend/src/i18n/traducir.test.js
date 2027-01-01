@@ -24,6 +24,12 @@ test("gana la plantilla más específica", () => {
   assert.equal(t("Nuggets gana el 1er cuarto"), "Nuggets wins the 1st quarter");
 });
 
+test("explicaciones de selecciones", () => {
+  assert.equal(t("Ventaja de regalo: se cumple si Kings gana, o si pierde por 8 o menos."), "Head start: hits if Kings wins, or loses by 8 or less.");
+  assert.equal(t("Se cumple si entre los dos juntan 3 goles o más."), "Hits if both together get 3 or more goals.");
+  assert.equal(t("Si pones $100 y se cumple, recibes $225 (ya con tus $100)."), "If you put in $100 and it hits, you get $225 (your $100 included).");
+});
+
 test("lo desconocido y los nombres se quedan igual", () => {
   assert.equal(t("Los Angeles Lakers"), "Los Angeles Lakers");
   assert.equal(t("+150"), "+150");

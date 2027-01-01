@@ -1,3 +1,4 @@
+import { Guia } from "./components/Explica";
 import { LOCALE } from "./i18n/idioma.js";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import NavBar from "./components/NavBar";
@@ -303,6 +304,7 @@ export default function App({ onDeporte }) {
 
       <BoletoPanel boleto={boleto} abierto={boletoAbierto} setAbierto={setBoletoAbierto} />
       <InstalarApp />
+      <Guia />
       <Disclaimer />
       <Footer />
     </div>

@@ -1,3 +1,4 @@
+import Explica from "../components/Explica";
 import { LOCALE } from "../i18n/idioma.js";
 // Tablas, jugadores y resultados recientes de NBA, NFL y tenis.
 import { useState } from "react";
@@ -20,6 +21,43 @@ function Marco({ titulo, subtitulo, onVolver, children }) {
 
 function ElegirCircuito({ circuito, onCircuito }) {
   return <Pestanas etiqueta="Circuito" opciones={[["atp", "ATP (varonil)"], ["wta", "WTA (femenil)"]]} activa={circuito} onElegir={onCircuito} />;
+}
+
+const UNIDAD_TABLA = { nhl: "goles", mlb: "carreras" };
+
+export function LeyendaTabla({ deporte }) {
+  const u = UNIDAD_TABLA[deporte] ?? "puntos";
+  return (
+    <Explica titulo="¿Cómo se lee esta tabla?">
+      <p>Los equipos van del mejor al peor: el número 1 es el líder.</p>
+      <p>G son partidos ganados y P perdidos. % es qué parte de sus partidos ha ganado: .750 es 75 de cada 100.</p>
+      <p>PF son {u} que hace por partido y PC {u} que le hacen. Entre más alto PF y más bajo PC, mejor.</p>
+      <p>Racha: W3 es que ganó sus últimos 3; L2 es que perdió sus últimos 2.</p>
+    </Explica>
+  );
+}
+
+export function TablaConferencia({ deporte, c, marcar = [] }) {
+  return (
+    <section className="panel">
+      <div className="panel-head"><h2>{c.nombre}</h2></div>
+      <div className="table-wrap">
+        <table className="prob-table tabla-dep">
+          <thead><tr><th>#</th><th>Equipo</th><th>G</th><th>P</th>{deporte === "nfl" && <th>E</th>}{deporte === "nhl" && <><th>OT</th><th>PTS</th></>}<th>%</th><th>PF</th><th>PC</th><th>Racha</th></tr></thead>
+          <tbody>
+            {c.equipos.map((t, i) => (
+              <tr key={t.id} className={marcar.includes(t.id) ? "fila-propia" : undefined}>
+                <td>{i + 1}</td>
+                <th scope="row"><span className="celda-nombre"><Logo src={t.logo} nombre={t.nombre} size={24} />{t.nombre}</span></th>
+                <td>{t.g}</td><td>{t.p}</td>{deporte === "nfl" && <td>{t.e}</td>}{deporte === "nhl" && <><td>{t.otl}</td><td>{t.pts}</td></>}
+                <td>{t.pct.toFixed(3)}</td><td>{t.pf.toFixed(1)}</td><td>{t.pc.toFixed(1)}</td><td>{t.racha}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
 }
 
 export function Tablas({ deporte, circuito, onCircuito, onVolver }) {
@@ -47,28 +85,12 @@ export function Tablas({ deporte, circuito, onCircuito, onVolver }) {
           </div>
         </section>
       ) : (
+        <>
+        <LeyendaTabla deporte={deporte} />
         <div className="juego-columnas">
-          {data.map((c) => (
-            <section key={c.nombre} className="panel">
-              <div className="panel-head"><h2>{c.nombre}</h2></div>
-              <div className="table-wrap">
-                <table className="prob-table tabla-dep">
-                  <thead><tr><th>#</th><th>Equipo</th><th>G</th><th>P</th>{deporte === "nfl" && <th>E</th>}{deporte === "nhl" && <><th>OT</th><th>PTS</th></>}<th>%</th><th>PF</th><th>PC</th><th>Racha</th></tr></thead>
-                  <tbody>
-                    {c.equipos.map((t, i) => (
-                      <tr key={t.id}>
-                        <td>{i + 1}</td>
-                        <th scope="row"><span className="celda-nombre"><Logo src={t.logo} nombre={t.nombre} size={24} />{t.nombre}</span></th>
-                        <td>{t.g}</td><td>{t.p}</td>{deporte === "nfl" && <td>{t.e}</td>}{deporte === "nhl" && <><td>{t.otl}</td><td>{t.pts}</td></>}
-                        <td>{t.pct.toFixed(3)}</td><td>{t.pf.toFixed(1)}</td><td>{t.pc.toFixed(1)}</td><td>{t.racha}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          ))}
+          {data.map((c) => <TablaConferencia key={c.nombre} deporte={deporte} c={c} />)}
         </div>
+        </>
       )}
     </Marco>
   );
