@@ -111,7 +111,8 @@ function Lista({ deporte, circuito, onCircuito, boleto, onAbrir, onValor }) {
 
       {deporte !== "f1" && <ValorDestacado deporte={deporte} circuito={circuito} boleto={boleto} onVer={onValor} />}
 
-      {!data ? (error ? <Falla error={error} onReintentar={refrescar} /> : <Cargando />) : (
+      {/* también se espera a "En vivo": si llegara después, empujaría la lista */}
+      {!data || (!pelea && !vivos.data && !vivos.error) ? (error ? <Falla error={error} onReintentar={refrescar} /> : <Cargando />) : (
         <>
           <div className="home-grid">
             <section id="partidos">

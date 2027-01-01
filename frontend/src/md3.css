@@ -372,3 +372,11 @@ h1, h2, h3 { letter-spacing: -0.015em; }
   .prob-table th, .prob-table td { padding-inline: 4px; }
   .prob-table th { letter-spacing: 0; overflow-wrap: anywhere; }
 }
+
+/* franja de valor: una sola fila deslizable de alto fijo, con o sin datos */
+.valor-destacado ul { display: flex; overflow-x: auto; scrollbar-width: thin; }
+.valor-destacado li { flex: 1 0 min(100%, 260px); }
+.valor-destacado ul, .valor-vacio { height: 84px; margin: 0; }
+.valor-vacio { display: grid; place-items: center; }
+/* mientras carga no se pinta el pie: si no, se ve y luego salta hacia abajo */
+.app:has([aria-busy="true"]) > .disclaimer, .app:has([aria-busy="true"]) > .site-footer { display: none; }

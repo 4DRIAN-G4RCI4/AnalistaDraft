@@ -28,19 +28,21 @@ function avisarNuevas(lista) {
 
 // Franja destacada de la portada: las mejores del momento.
 export function ValorDestacado({ deporte, liga, circuito, boleto, onVer }) {
-  const { data } = useRecurso(deporte === "f1" ? null : urlDe(deporte, liga, circuito), { cada: 5 * 60e3 });
+  const { data, error } = useRecurso(deporte === "f1" ? null : urlDe(deporte, liga, circuito), { cada: 5 * 60e3 });
   const lista = conValor(data);
   useEffect(() => {
     if (lista.length) avisarNuevas(lista);
   }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!lista.length) return null;
+  if (deporte === "f1") return null;
+  // ocupa siempre el mismo alto: si apareciera o se encogiera al llegar los datos, la portada brincaría
   return (
     <section className="valor-destacado" aria-label="Apuestas con valor">
       <div className="panel-head">
         <h2>Apuestas con valor</h2>
-        <button type="button" className="link-btn" onClick={onVer}>Ver todas ({lista.length})</button>
+        <button type="button" className="link-btn" onClick={onVer}>{lista.length ? `Ver todas (${lista.length})` : "Comparar casas"}</button>
       </div>
-      <ul>
+      {!lista.length && <p className="valor-vacio muted">{data ? "Ahora no hay apuestas con valor" : error ? "No se pudo comparar" : "Comparando casas…"}</p>}
+      {lista.length > 0 && <ul>
         {lista.slice(0, 3).map((x) => (
           <li key={`${x.p.id}|${x.o.nombre}`}>
             <span className="valor-ev">+{pct(x.o.ev)}</span>
@@ -52,7 +54,7 @@ export function ValorDestacado({ deporte, liga, circuito, boleto, onVer }) {
             <AddButton boleto={boleto} sel={seleccionDe(x)} />
           </li>
         ))}
-      </ul>
+      </ul>}
     </section>
   );
 }
