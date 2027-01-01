@@ -13,6 +13,7 @@ export const ETIQUETAS_CATEGORIA = {
   tirosPuerta: "Tiros a puerta",
   tiros: "Tiros",
   jugadores: "Jugador",
+  boleto: "Tu selección",
 };
 
 export function obtenerCandidatosPartido(p) {
