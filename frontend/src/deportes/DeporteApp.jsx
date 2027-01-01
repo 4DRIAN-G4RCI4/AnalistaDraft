@@ -1,3 +1,4 @@
+import { Guia } from "../components/Explica";
 import { LOCALE } from "../i18n/idioma.js";
 // NBA, Fútbol Americano y Tenis: lista de partidos y sus páginas.
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -154,8 +155,8 @@ function Lista({ deporte, circuito, onCircuito, boleto, onAbrir, onValor }) {
           <h2 id="parlays" className="section-title">Parlays sugeridos</h2>
           <p className="muted parlays-nota">Ideas de combinación para analizar. Aquí no se apuesta: si te late, ármalo en tu casa de apuestas.</p>
           <div className="parlay-grid">
-            <ParlayCard destacado titulo="Más probable" descripcion="La selección más probable de cada partido, una por partido." parlay={conFecha(data.parlays.masProbable)} />
-            {conJugadores && <ParlayCard titulo="Con valor vs casas" descripcion="Donde la estadística ve más probabilidad que lo que pagan las casas." parlay={conFecha(data.parlays.conValor)} />}
+            <ParlayCard destacado deporte={TITULOS[deporte]} titulo="Más probable" descripcion="La selección más probable de cada partido, una por partido." parlay={conFecha(data.parlays.masProbable)} />
+            {conJugadores && <ParlayCard deporte={TITULOS[deporte]} titulo="Con valor vs casas" descripcion="Donde la estadística ve más probabilidad que lo que pagan las casas." parlay={conFecha(data.parlays.conValor)} />}
           </div>
           <Noticias lista={noticias.data} />
           <p className="updated">Datos de las {new Date(data.actualizado).toLocaleTimeString(LOCALE)}. <button type="button" className="link-btn" onClick={refrescar}>Actualizar</button></p>
@@ -240,6 +241,7 @@ export default function DeporteApp({ deporte, onDeporte }) {
 
       <BoletoPanel boleto={boleto} abierto={boletoAbierto} setAbierto={setBoletoAbierto} />
       <InstalarApp />
+      <Guia />
       <Disclaimer />
       <Footer />
     </div>

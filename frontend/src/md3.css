@@ -380,3 +380,17 @@ h1, h2, h3 { letter-spacing: -0.015em; }
 .valor-vacio { display: grid; place-items: center; }
 /* mientras carga no se pinta el pie: si no, se ve y luego salta hacia abajo */
 .app:has([aria-busy="true"]) > .disclaimer, .app:has([aria-busy="true"]) > .site-footer { display: none; }
+
+.juego-total { display: flex; flex-direction: column; align-items: center; line-height: 1.1; margin-block: var(--sp-2); }
+.juego-total b { font-size: clamp(3.4rem, 12vw, 5.5rem); font-weight: 900; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.juego-total span { font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.8rem; }
+.juego-total small { margin-top: 4px; font-size: 0.85rem; }
+
+.leg-explica { display: block; margin-top: 2px; color: var(--text-dim); font-size: 0.8rem; line-height: 1.35; }
+.explica { margin-block: var(--sp-3); border: 1px solid var(--border); border-radius: var(--radius-md); text-align: left; width: 100%; }
+.explica summary { min-height: 44px; padding: 10px var(--sp-4); cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+.explica > div { padding: 0 var(--sp-4) var(--sp-3); font-size: 0.9rem; line-height: 1.5; }
+.explica p { margin: 0 0 var(--sp-2); }
+.glosario dt { font-weight: 700; margin-top: var(--sp-3); }
+.glosario dd { margin: 0; color: var(--text-dim); }
+tr.fila-propia > * { background: var(--up-dim); font-weight: 700; }
