@@ -9,19 +9,20 @@ import ErrorBoundary from './components/ErrorBoundary.jsx'
 import ServerWakeGate from './components/ServerWakeGate.jsx'
 
 activarOnda()
-iniciarIdioma()
-
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <ThemeProvider>
-      <ErrorBoundary>
-        <ServerWakeGate>
-          <Raiz />
-        </ServerWakeGate>
-      </ErrorBoundary>
-    </ThemeProvider>
-  </StrictMode>,
-)
+// en inglés se espera el diccionario: si no, se ve en español y el texto brinca al traducirse
+iniciarIdioma().catch(() => {}).then(() => {
+  createRoot(document.getElementById('root')).render(
+    <StrictMode>
+      <ThemeProvider>
+        <ErrorBoundary>
+          <ServerWakeGate>
+            <Raiz />
+          </ServerWakeGate>
+        </ErrorBoundary>
+      </ThemeProvider>
+    </StrictMode>,
+  )
+})
 
 // Instalable y con arranque instantáneo aunque el servidor gratis esté dormido.
 // En desarrollo no se registra: serviría archivos viejos mientras editas.

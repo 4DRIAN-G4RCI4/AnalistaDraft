@@ -1063,4 +1063,5 @@ Más probable de anotar en {}: {} ({}; {} goles y {} tiros en sus últimos parti
 según sus últimos partidos => based on recent matches
 {} (la casa paga algo menos) => {} (the book pays a bit less)
 {}: últimos {} => {}: last {}
+Comparar casas => Compare books
 `;
