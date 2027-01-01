@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 import { LIGAS, tabla, partidos, noticias, valorPlantilla, memo, limpiarDisco, enVivo, buscarPartido } from './lib/datos.js';
 import { golesEsperados, mercados, decimal, sinMargen, armarParlays, ajustarAMercado, combinarGoles, conteoEsperado, mercadosConteo, fraccion1T, mercadosTiempos, probGoleadores, mercadosVivo } from './lib/modelo.js';
+import { parlaysVivo } from './lib/parlaysVivo.js';
 import { momiosJugadores } from './lib/momios-jugadores.js';
 import { revisarPeticion, pedirAnalisis, verAnalisis } from './lib/ia.js';
 import { previa, estadisticasEquipo, videosPartido, goleadoresLiga, CATEGORIAS } from './lib/stats.js';
@@ -288,7 +289,7 @@ function analizarVivo(p) {
     .map(([k, prob]) => ({ mercado: nombre(k), prob }));
   const { momios, ...resto } = p;
   const ganador = { local: probs['Gana Local'], empate: probs.Empate, visita: probs['Gana Visita'] };
-  return { ...resto, sugerencias, razon, ganador };
+  return { ...resto, sugerencias, razon, ganador, golesModelo: goles, rojas };
 }
 
 const enviar = (res, code, data) => {
@@ -399,19 +400,27 @@ http.createServer(async (req, res) => {
     if (url.pathname === '/api/partido' || url.pathname === '/api/prepartido') {
       const liga = url.searchParams.get('liga'), evento = url.searchParams.get('evento') ?? '';
       if (!Object.hasOwn(LIGAS, liga) || !/^\d{1,12}$/.test(evento)) return enviar(res, 400, { error: 'Partido inválido' });
-      if (url.pathname === '/api/partido') {
-        // marcador y estadísticas del momento, en cualquier estado (en juego o terminado)
-        const r = await memo(`partido:${evento}`, 60e3, () => buscarPartido(liga, evento));
-        if (!r) return enviar(res, 404, { error: 'No se encontró el partido' });
-        const vivo = analizarVivo(r.vivo);
-        return enviar(res, 200, { ...vivo, estado: r.estado, sugerencias: r.estado === 'in' ? vivo.sugerencias : [] });
-      }
       // prepartido: el mismo análisis de antes del inicio, con los momios y datos previos que ESPN conserva
-      const pre = await memo(`prepartido:${evento}`, 30 * 60e3, async () => {
+      const prepartido = () => memo(`prepartido:${evento}`, 30 * 60e3, async () => {
         const r = await buscarPartido(liga, evento);
         if (!r) return null;
         return analizarPartido(liga, r.partido, await contextoLiga(liga));
       });
+      if (url.pathname === '/api/partido') {
+        // marcador y estadísticas del momento, en cualquier estado (en juego o terminado)
+        const r = await memo(`partido:${evento}`, 60e3, () => buscarPartido(liga, evento));
+        if (!r) return enviar(res, 404, { error: 'No se encontró el partido' });
+        const { golesModelo, rojas, ...vivo } = analizarVivo(r.vivo);
+        if (r.estado !== 'in') return enviar(res, 200, { ...vivo, estado: r.estado, sugerencias: [] });
+        // el prepartido afina los parlays; si tarda, el marcador no espera y entra en el siguiente refresco
+        const pre = await Promise.race([prepartido().catch(() => null), new Promise(ok => setTimeout(ok, 2500, null).unref())]);
+        const goles = pre ? {
+          local: pre.golesEsperados.local * ROJA_PROPIA ** rojas.local * ROJA_RIVAL ** rojas.visita,
+          visita: pre.golesEsperados.visita * ROJA_PROPIA ** rojas.visita * ROJA_RIVAL ** rojas.local,
+        } : golesModelo;
+        return enviar(res, 200, { ...vivo, estado: r.estado, enVivo: parlaysVivo(r.vivo, goles, pre?.extras) });
+      }
+      const pre = await prepartido();
       return pre ? enviar(res, 200, pre) : enviar(res, 404, { error: 'No se encontró el partido' });
     }
     if (url.pathname === '/api/envivo') {
