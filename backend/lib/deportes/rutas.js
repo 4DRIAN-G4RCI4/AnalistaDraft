@@ -1,4 +1,5 @@
 // Rutas /api/nba/…, /api/nfl/… y /api/tenis/…
+import { datosAhora } from './ahora.js';
 import { memo } from '../datos.js';
 import { espn } from './fuentes.js';
 import { DEPORTES, lista, analizarPartido, marcadores, resumen, tablas, enVivo, pasadas, probVivo } from './equipos.js';
@@ -49,8 +50,9 @@ async function partidoCompleto(deporte, id) {
     if (p.estado === 'in') vivo = (goles ? vivoGoles : probVivo)(cfg, p, p.esperado.margen, p.esperado.total);
   }
   const { lineasEquipo, ...jugadores } = props;
+  const ahora = p.estado === 'in' && caja.length ? datosAhora(deporte, cfg, p, caja, props.jugadores, vivo) : null;
   return {
-    ...p, vivo, caja,
+    ...p, vivo, caja, ahora,
     mercados: [...p.mercados, ...(goles ? mercadosDeCasaGoles : mercadosDeCasa)(cfg, p, lineasEquipo)],
     props: jugadores,
     mejoresProps: p.estado === 'pre' ? mejoresProps(p, props.jugadores) : [],
