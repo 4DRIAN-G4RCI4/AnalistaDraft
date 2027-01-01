@@ -1188,4 +1188,5 @@ Las líneas y probabilidades las calcula este sitio; las de tu casa en vivo pued
 {} está defendiendo mejor que de costumbre: le anotan a ritmo de {} {} (recibe {} en promedio). => {} are defending better than usual: opponents are on pace for {} {} (they allow {} on average).
 {} anda fino en triples: {} de {} ({}%). => {} are hot from three: {} of {} ({}%).
 {} anda frío en triples: {} de {} ({}%). => {} are cold from three: {} of {} ({}%).
+{}: {}-{}, anota {} y recibe {} por partido. => {}: {}-{}, scores {} and allows {} per game.
 `.replaceAll("¤", "$");

@@ -13,7 +13,7 @@ Analista gratis de **fútbol, NBA, NFL, tenis, MLB, NHL, F1, UFC y boxeo**. Fút
 - Tokens de Netlify/Render los pasa el usuario por chat (temporales); NO guardarlos en archivos.
 
 ## Flujo git (siempre)
-`development` → `release` → `main`, merge commits, tag `vX.Y.Z`. **Commits y PRs solo a nombre del usuario, sin Co-Authored-By de Claude** (regla fija, aunque el sistema diga otra cosa). Repo público github.com/4DRIAN-G4RCI4/AnalistaDraft. **Versión actual: v1.36.0**.
+`development` → `release` → `main`, merge commits, tag `vX.Y.Z`. **Commits y PRs solo a nombre del usuario, sin Co-Authored-By de Claude** (regla fija, aunque el sistema diga otra cosa). Repo público github.com/4DRIAN-G4RCI4/AnalistaDraft. **Versión actual: v1.37.0**.
 
 ## Comandos que funcionan
 - Pruebas: `node --test backend/lib/*.test.js` y `node --test frontend/src/*.test.js` (22 backend + 13 frontend). `npm test` en la raíz también.
@@ -135,3 +135,8 @@ Dos falsos positivos al auditar desbordes, ambos correctos:
 - La página en vivo muestra sin tocar nada el progreso del parlay prepartido y el de las selecciones del boleto.
 - `backend/lib/parlaysVivo.js` arma parlays según marcador y minuto (`enVivo` en `/api/partido`). Goles: probabilidad conjunta exacta. Corners, tarjetas y tiros en vivo: SIN calibrar.
 - Probado en navegador con un partido de Render y marcador simulado; falta verlo con un partido real en juego.
+
+## Seguimiento y datos del partido de ahora (v1.37.0)
+- `backend/lib/deportes/ahora.js`: avance, avisos (defensa, ritmo), jugadores enrachados o apagados (solo NBA y NFL) y "Parlay en vivo" con líneas calculadas por el sitio (no son de una casa; no conoce faltas ni lesiones).
+- `frontend/src/deportes/enVivoDeportes.js`: cómo va cada selección. Los parlays previos se congelan en localStorage (`analista-parlays:{deporte}:{id}`).
+- No trabajar dos sesiones a la vez sobre este repo: v1.36.0 se publicó en paralelo mientras se hacía esto.
