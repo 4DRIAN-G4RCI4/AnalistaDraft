@@ -1,4 +1,5 @@
 // Página de un partido de NBA o NFL.
+import DatosAhora from "./DatosAhora";
 import { TablaConferencia, LeyendaTabla } from "./Vistas";
 import { explicar } from "../explicar";
 import Explica from "../components/Explica";
@@ -92,6 +93,7 @@ function Resumen({ p, boleto }) {
   const fuentes = [["Casas", p.fuentes.casas], ["Nuestra estadística", p.fuentes.propia], ["Predictor de ESPN", p.fuentes.espn], ["Mercado Kalshi", p.fuentes.kalshi]].filter((x) => x[1] != null);
   return (
     <>
+      {p.ahora && <DatosAhora p={p} boleto={boleto} />}
       <div className="juego-columnas">
         <section className="panel">
           <div className="panel-head"><h2>Lo más recomendable</h2><span className={`reco-nivel ${r.nivel}`}>{r.nivel}</span></div>
@@ -124,7 +126,7 @@ function Resumen({ p, boleto }) {
           <AnalisisIA {...paraIA(p, p.deporte.toUpperCase())} />
         </section>
       </div>
-      {p.estado !== "post" && <ParlaysDelPartido p={p} boleto={boleto} />}
+      {(p.estado !== "post" || localStorage.getItem(`analista-parlays:${p.deporte}:${p.id}`)) && <ParlaysDelPartido p={p} boleto={boleto} />}
       <MejoresProps lista={p.mejoresProps} boleto={boleto} />
     </>
   );
@@ -304,6 +306,11 @@ export default function Juego({ deporte, id, boleto, onVolver }) {
     <div className="juego">
       {volver}
       <Cabecera p={p} />
+      {p.estado === "in" && (
+        <p className="en-vivo-aviso muted">
+          El marcador y las selecciones se actualizan solos cada minuto. <button type="button" className="link-btn" onClick={refrescar}>Actualizar ahora</button>
+        </p>
+      )}
       <Pestanas etiqueta="Sección del partido" opciones={pestanas} activa={pestana} onElegir={setPestana} />
       {pestana === "resumen" && <Resumen p={p} boleto={boleto} />}
       {pestana === "jugadores" && <Props p={p} boleto={boleto} />}
