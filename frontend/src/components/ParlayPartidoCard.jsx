@@ -1,8 +1,11 @@
+import { explicar } from "../explicar";
+import { ExplicaParlay } from "./Explica";
 import { linkSeguro, momio, pct, chica } from "../format";
 import { pierna } from "../mercados";
 import { ETIQUETAS_CATEGORIA } from "../parlaysPartido";
 import { evaluarParlay } from "../evaluar";
 import AddButton from "./AddButton";
+import AnalisisIA from "./AnalisisIA";
 import Icono from "./Icono";
 
 const ESTADO_VIVO = {
@@ -111,6 +114,7 @@ export default function ParlayPartidoCard({ parlay: rawParlay, p, boleto, vivo =
                   )}
                 </div>
                 <span className="leg-market">{x.nombre}</span>
+                {explicar(x.nombre) && <small className="leg-explica">{explicar(x.nombre)}</small>}
                 {x.progreso && <Barra progreso={x.progreso} estado={x.estadoVivo} />}
               </div>
 
@@ -147,6 +151,8 @@ export default function ParlayPartidoCard({ parlay: rawParlay, p, boleto, vivo =
         </div>
       </div>
 
+      <ExplicaParlay prob={parlay.prob} cuota={parlay.cuotaCasa || parlay.cuotaJusta} />
+
       {boleto && (
         <button
           type="button"
@@ -159,6 +165,17 @@ export default function ParlayPartidoCard({ parlay: rawParlay, p, boleto, vivo =
             <><Icono nombre="mas" size={15} /> Añadir las {parlay.piernas.length} al boleto</>
           )}
         </button>
+      )}
+
+      {/* en un partido ya terminado no hay nada que analizar */}
+      {boleto && (
+        <AnalisisIA
+          etiqueta="Analizar parlay con IA"
+          titulo={`${parlay.titulo}: ${p.titulo}`}
+          deporte="fútbol"
+          selecciones={parlay.piernas.map((x) => ({ partido: p.titulo, mercado: x.nombre, prob: x.prob, cuota: x.cuota }))}
+          datos={vivo ? [`El partido va en vivo: ${parlay.piernas.map((x) => `${x.nombre} (${ESTADO_VIVO[x.estadoVivo]?.[1] ?? "Sin dato"})`).join("; ")}`] : []}
+        />
       )}
     </section>
   );

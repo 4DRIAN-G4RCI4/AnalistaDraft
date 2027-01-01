@@ -1,4 +1,7 @@
 // Página de un partido de NBA o NFL.
+import { TablaConferencia, LeyendaTabla } from "./Vistas";
+import { explicar } from "../explicar";
+import Explica from "../components/Explica";
 import { useState } from "react";
 import { fecha, momio, pct } from "../format";
 import Icono from "../components/Icono";
@@ -12,6 +15,20 @@ const signo = (x) => (x > 0 ? `+${x}` : `${x}`);
 const UNIDAD = { nhl: "goles", mlb: "carreras" };
 const esperado = (p, x) => (UNIDAD[p.deporte] ? x.toFixed(1) : Math.round(x));
 
+// Los puntos de los dos juntos, en grande: lo que se lleva el partido (o lo que se espera).
+function Total({ p, jugando }) {
+  const total = jugando ? Number(p.visita.marcador) + Number(p.local.marcador) : esperado(p, p.esperado.total);
+  const unidad = UNIDAD[p.deporte] ?? "puntos";
+  const notas = [p.momios?.total != null ? `Línea ${p.momios.total}` : "", p.vivo ? `proyección ${p.vivo.totalProyectado}` : ""].filter(Boolean).join(" · ");
+  return (
+    <div className="juego-total">
+      <b>{total}</b>
+      <span>{jugando ? `${unidad} totales` : `${unidad} totales esperados`}</span>
+      {notas && <small className="muted">{notas}</small>}
+    </div>
+  );
+}
+
 function Cabecera({ p }) {
   const jugando = p.estado !== "pre";
   const lado = (e) => (
@@ -24,6 +41,7 @@ function Cabecera({ p }) {
   return (
     <header className="panel juego-hero" style={{ "--c1": p.visita.color ?? "var(--accent)", "--c2": p.local.color ?? "var(--accent)" }}>
       <span className="muted">{p.estado === "in" ? p.detalle : fecha(p.fecha)}{p.estadio ? ` · ${p.estadio}` : ""}{p.tv ? ` · ${p.tv}` : ""}</span>
+      <Total p={p} jugando={jugando} />
       <div className="juego-duelo">
         {lado(p.visita)}
         <div className="juego-centro">
@@ -45,6 +63,14 @@ function Cabecera({ p }) {
           <div><dt>Ganador {p.local.abrev}</dt><dd>{p.momios.local ? momio(p.momios.local) : "—"}</dd></div>
         </dl>
       )}
+      <Explica titulo="¿Qué significan estos números?">
+        <p>Los números grandes son lo que suman los dos equipos juntos; abajo está lo de cada uno.</p>
+        <p>La barra dice quién es más probable que gane: el porcentaje es de cada 100 veces.</p>
+        {p.momios?.spread != null && <p>Hándicap {p.local.abrev} {signo(p.momios.spread)}: {explicar(`${p.local.corto} ${signo(p.momios.spread)}`)}</p>}
+        {p.momios?.total != null && <p>Total {p.momios.total}: la casa calcula que entre los dos harán más o menos esa cantidad, y se apuesta a si serán más o menos.</p>}
+        {p.momios?.local && <p>Ganador {p.local.corto}: si pones $100 y gana, recibes ${Math.round(p.momios.local * 100)}.</p>}
+        {p.momios?.visita && <p>Ganador {p.visita.corto}: si pones $100 y gana, recibes ${Math.round(p.momios.visita * 100)}.</p>}
+      </Explica>
       {(p.visita.abridor || p.local.abridor) && (
         <p className="muted">
           {p.deporte === "nhl" ? "Porteros probables: " : "Abridores: "}
@@ -57,7 +83,6 @@ function Cabecera({ p }) {
             .join(" vs ")}
         </p>
       )}
-      {p.vivo && <p className="muted">Proyección en vivo: {p.vivo.totalProyectado} {UNIDAD[p.deporte] ?? "puntos"} en total.</p>}
     </header>
   );
 }
@@ -99,7 +124,7 @@ function Resumen({ p, boleto }) {
           <AnalisisIA {...paraIA(p, p.deporte.toUpperCase())} />
         </section>
       </div>
-      {p.estado === "pre" && <ParlaysDelPartido p={p} boleto={boleto} />}
+      {p.estado !== "post" && <ParlaysDelPartido p={p} boleto={boleto} />}
       <MejoresProps lista={p.mejoresProps} boleto={boleto} />
     </>
   );
@@ -224,6 +249,22 @@ function Bajas({ p }) {
   );
 }
 
+// La tabla donde están los dos equipos, con ellos resaltados.
+function Posiciones({ p }) {
+  const { data, error, refrescar } = useRecurso(`/api/${p.deporte}/tablas`);
+  if (!data) return error ? <Falla error={error} onReintentar={refrescar} /> : <Cargando />;
+  const ids = [p.local.id, p.visita.id];
+  const propias = data.filter((c) => c.equipos.some((t) => ids.includes(t.id)));
+  return (
+    <>
+      <LeyendaTabla deporte={p.deporte} />
+      <div className="juego-columnas">
+        {propias.map((c) => <TablaConferencia key={c.nombre} deporte={p.deporte} c={c} marcar={ids} />)}
+      </div>
+    </>
+  );
+}
+
 // Marcador por jugador (en juego o terminado).
 function Caja({ p }) {
   const equipos = [p.visita, p.local];
@@ -258,7 +299,7 @@ export default function Juego({ deporte, id, boleto, onVolver }) {
   );
   if (!p) return <>{volver}{error ? <Falla error={error} onReintentar={refrescar} /> : <Cargando texto="Analizando el partido…" detalle="Se revisa el historial de cada jugador; la primera vez tarda hasta un minuto." />}</>;
 
-  const pestanas = [["resumen", "Resumen"], ["jugadores", "Jugadores"], ["mercados", "Todos los mercados"], ["equipos", "Equipos"], ["bajas", "Bajas y noticias"], ...(p.caja.length ? [["caja", "Marcador por jugador"]] : [])];
+  const pestanas = [["resumen", "Resumen"], ["jugadores", "Jugadores"], ["mercados", "Todos los mercados"], ["equipos", "Equipos"], ["posiciones", "Tabla de posiciones"], ["bajas", "Bajas y noticias"], ...(p.caja.length ? [["caja", "Marcador por jugador"]] : [])];
   return (
     <div className="juego">
       {volver}
@@ -268,6 +309,7 @@ export default function Juego({ deporte, id, boleto, onVolver }) {
       {pestana === "jugadores" && <Props p={p} boleto={boleto} />}
       {pestana === "mercados" && <Mercados p={p} boleto={boleto} />}
       {pestana === "equipos" && <Equipos p={p} />}
+      {pestana === "posiciones" && <Posiciones p={p} />}
       {pestana === "bajas" && <Bajas p={p} />}
       {pestana === "caja" && <Caja p={p} />}
     </div>
