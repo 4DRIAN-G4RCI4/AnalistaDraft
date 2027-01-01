@@ -1,4 +1,6 @@
 // Piezas compartidas por las pantallas de NBA, NFL y tenis.
+import { Barra } from "../components/ParlayPartidoCard";
+import { seguir, comoVa } from "../enVivoDeportes";
 import { explicar } from "../explicar";
 import { ExplicaParlay } from "../components/Explica";
 import AnalisisIA from "../components/AnalisisIA";
@@ -145,12 +147,19 @@ export function Paga({ cuota, prob }) {
 
 // Una fila "selección + probabilidad + pago + agregar".
 export function FilaMercado({ p, x, boleto, detalle, simple = Boolean(detalle) }) {
+  const va = seguir(x.mercado, p);
   return (
     <li className="fila-mercado">
       <span className="fila-texto">
         <span>{x.mercado}</span>
         {simple && explicar(x.mercado) && <small className="leg-explica">{explicar(x.mercado)}</small>}
         {detalle && <small className="muted">{detalle}</small>}
+        {va && (
+          <>
+            <small className={`va ${va.estado === "si" || (va.estado === "pendiente" && va.vaBien) ? "bien" : "mal"}`}>{va.final ? "" : "● "}{comoVa(va)}</small>
+            {va.valor !== undefined && <Barra progreso={va} estado={va.estado} />}
+          </>
+        )}
       </span>
       <span className="fila-lado">
         <span className={`prob-chip ${x.prob < 0.55 ? "riesgo" : ""}`}>{pct(x.prob)}</span>
@@ -161,14 +170,37 @@ export function FilaMercado({ p, x, boleto, detalle, simple = Boolean(detalle) }
   );
 }
 
+// Ya empezado el partido se siguen los parlays de antes del inicio: si no, cambiarían mientras los miras.
+function parlaysFijos(p) {
+  const clave = `analista-parlays:${p.deporte}:${p.id}`;
+  try {
+    const guardado = p.estado !== "pre" && JSON.parse(localStorage.getItem(clave));
+    if (guardado?.length) return guardado;
+    if (p.deporte && p.resumen.parlays.length) localStorage.setItem(clave, JSON.stringify(p.resumen.parlays));
+  } catch {
+    // sin almacenamiento: se usan los de ahora
+  }
+  return p.resumen.parlays;
+}
+
+function EstadoParlay({ p, piernas }) {
+  const vas = piernas.map((x) => seguir(x.mercado, p));
+  if (vas.every((v) => !v)) return null;
+  if (vas.some((v) => v?.estado === "no")) return <span className="parlay-live-badge caido">Se cayó</span>;
+  if (vas.every((v) => v?.estado === "si")) return <span className="parlay-live-badge cobrado">¡Cobrado!</span>;
+  return <span className="parlay-live-badge vivo">Sigue vivo</span>;
+}
+
 export function ParlaysDelPartido({ p, boleto }) {
-  return p.resumen.parlays.length ? (
+  const parlays = parlaysFijos(p);
+  return parlays.length ? (
     <div className="parlay-grid">
-      {p.resumen.parlays.map((pl) => (
+      {parlays.map((pl) => (
         <section key={pl.nombre} className={`panel parlay ${pl.nombre === "Factible" ? "parlay-destacado" : ""}`}>
           <div className="panel-head">
             <h2>Parlay {pl.nombre}</h2>
             <span className="panel-sub">{pl.piernas.length} selecciones</span>
+            <EstadoParlay p={p} piernas={pl.piernas} />
           </div>
           <p className="parlay-desc">{pl.descripcion}</p>
           <ul className="lista-mercados">

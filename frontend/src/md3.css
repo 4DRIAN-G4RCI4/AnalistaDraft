@@ -394,3 +394,17 @@ h1, h2, h3 { letter-spacing: -0.015em; }
 .glosario dt { font-weight: 700; margin-top: var(--sp-3); }
 .glosario dd { margin: 0; color: var(--text-dim); }
 tr.fila-propia > * { background: var(--up-dim); font-weight: 700; }
+
+.va { font-weight: 700; font-size: 0.8rem; }
+.va.bien { color: var(--up); }
+.va.mal { color: var(--down); }
+.en-vivo-aviso { font-size: 0.85rem; text-align: center; margin-block: var(--sp-2); }
+
+.avisos-ahora { margin: 0 0 var(--sp-4); padding-left: 18px; line-height: 1.5; }
+.ahora-titulo { margin: var(--sp-4) 0 var(--sp-2); font-size: 1rem; }
+/* en celular la explicación usa todo el ancho; probabilidad, pago y botón van debajo */
+@media (max-width: 480px) {
+  .fila-mercado { flex-wrap: wrap; }
+  .fila-mercado .fila-texto { flex: 1 1 100%; }
+  .fila-mercado .fila-lado { margin-left: auto; }
+}

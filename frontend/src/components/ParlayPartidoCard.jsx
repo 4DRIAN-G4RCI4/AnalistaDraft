@@ -32,7 +32,7 @@ function Escudos({ mercado, p }) {
 }
 
 // Barra tipo casa de apuestas: cuánto va (número) contra la línea que necesita (marca en la pista).
-function Barra({ progreso: { valor, linea, mas }, estado }) {
+export function Barra({ progreso: { valor, linea, mas }, estado }) {
   const tope = Math.max(linea * 1.4, valor * 1.15, linea + 1);
   const pos = (n) => `${Math.min(100, (n / tope) * 100)}%`;
   const color = estado === "si" ? "ok" : estado === "no" ? "mal" : mas ? "falta" : "ok";

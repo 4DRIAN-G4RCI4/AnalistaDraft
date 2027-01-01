@@ -84,6 +84,10 @@ Sin calibrar: boxeo (no hay datos), el partido en vivo y Fórmula 1 contra momio
 
 Cada selección de un parlay o recomendada dice en palabras simples qué tiene que pasar (`frontend/src/explicar.js`); hay una guía de términos al final de la portada, la explicación de los números de cada partido y de las tablas. Cada partido de NBA, NFL, NHL y MLB muestra el total de los dos en grande, la tabla de posiciones de sus equipos y los parlays Factible y Soñador (sin selecciones que se contradigan), con su botón de IA.
 
+## En vivo (NBA, NFL, NHL, MLB)
+
+Cada selección del partido muestra cómo va (barra y estado) y los parlays se quedan como estaban antes del inicio. Con el partido en curso aparece **Datos del partido de ahora** (`backend/lib/deportes/ahora.js`): tiros, defensa, quién anda encendido o apagado (NBA y NFL) y un parlay armado con eso. Las líneas en vivo las calcula el sitio, no son de una casa.
+
 ## Análisis con IA
 
 El botón **Analizar con IA** (partidos, peleas, carreras y el boleto) manda los datos de la pantalla y los titulares recientes a modelos gratuitos. **No necesita claves ni cuentas**: usa el acceso anónimo de [Kilo Gateway](https://kilo.ai/docs/gateway/usage-and-billing) (200 peticiones por hora por IP) y de respaldo Pollinations. El modelo corre en el proveedor, así que no gasta memoria del servidor. No cambia ninguna probabilidad.
